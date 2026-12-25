@@ -230,3 +230,8 @@ These need the owner's decision before the related design is written. Nothing he
 - **Docker:** published ports can show the Docker bridge address instead of the real client, so all clients may share one key. The effect is that one client can use up the limit for everyone. To check on the target host, run a sign-in from two devices and confirm they count separately. Not yet verified.
 - **Scope:** in memory, so the counts reset on restart. Fine for a single server on a home network.
 
+### ADR-024: Household service boundary (2026-12-25)
+- **Status:** Implemented in the boundary PR, stacked on the children's profiles PR.
+- **Decision:** `auth` no longer reads `family_members` or writes `households` directly. It calls `io.househub.household.HouseholdService` (`isMemberActive`, `createHouseholdWithFirstAdult`), as MODULES.md requires ("other modules never query another module's tables"). ArchUnit cannot see SQL, so this is a review rule, not a build rule.
+- **Follow-up (minor, from the combined Opus recheck):** pruning in RateLimiter can drop a just-renewed window in a narrow race (use `remove(key, value)`); the limiter still scans at more than 10,000 active windows; a NUL character in household or display names gives a 500 and uses the setup code (validate before `codes.verify`); tests for the 90-day cap, inactive members with live sessions, unusual methods, setup 429, pruning, and control characters; `/auth/me` returns 401 without a problem body; `tsconfig.tsbuildinfo` is still tracked in the frontend branch; PR 6 history holds about 21 MB of node_modules from one earlier commit, so choose squash or a normal merge before merging.
+

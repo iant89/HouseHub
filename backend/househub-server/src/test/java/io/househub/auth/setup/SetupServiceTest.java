@@ -17,7 +17,7 @@ class SetupServiceTest {
 
     private final UserAccountRepository accounts = mock(UserAccountRepository.class);
     private final SetupCodeService codes = new SetupCodeService(Clock.fixed(java.time.Instant.parse("2026-12-25T10:00:00Z"), ZoneOffset.UTC));
-    private final SetupService service = new SetupService(accounts, codes, new PasswordHasher(), mock(JdbcTemplate.class));
+    private final SetupService service = new SetupService(accounts, codes, new PasswordHasher(), mock(JdbcTemplate.class), mock(io.househub.household.HouseholdService.class));
 
     private static SetupController.AdminSetupRequest request(String zone, String code) {
         return new SetupController.AdminSetupRequest(code, "House", zone, "Ian", "ian", "a long passphrase");

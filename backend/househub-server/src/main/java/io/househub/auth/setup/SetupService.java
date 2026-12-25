@@ -5,6 +5,7 @@ import io.househub.auth.error.SetupClosedException;
 import io.househub.auth.error.SetupCodeInvalidException;
 import io.househub.auth.error.SetupInvalidException;
 import io.househub.auth.persistence.UserAccountRepository;
+import io.househub.household.HouseholdService;
 import java.time.ZoneId;
 import java.util.UUID;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -27,9 +28,12 @@ public class SetupService {
     private final UserAccountRepository accounts;
     private final SetupCodeService codes;
     private final PasswordHasher hasher;
+    private final HouseholdService households;
     private final JdbcTemplate jdbc;
 
-    public SetupService(UserAccountRepository accounts, SetupCodeService codes, PasswordHasher hasher, JdbcTemplate jdbc) {
+    public SetupService(UserAccountRepository accounts, SetupCodeService codes, PasswordHasher hasher,
+                        JdbcTemplate jdbc, HouseholdService households) {
+        this.households = households;
         this.accounts = accounts;
         this.codes = codes;
         this.hasher = hasher;
@@ -56,13 +60,8 @@ public class SetupService {
         if (!codes.verify(request.setupCode())) {
             throw new SetupCodeInvalidException();
         }
-        UUID household = UUID.randomUUID();
-        UUID member = UUID.randomUUID();
+        UUID member = households.createHouseholdWithFirstAdult(request.householdName(), request.timeZone(), request.displayName());
         UUID account = UUID.randomUUID();
-        jdbc.update("INSERT INTO households (id, name, time_zone) VALUES (?, ?, ?)",
-                household, request.householdName(), request.timeZone());
-        jdbc.update("INSERT INTO family_members (id, household_id, display_name, kind, colour) VALUES (?, ?, ?, 'ADULT', '#2f6fd6')",
-                member, household, request.displayName());
         jdbc.update("INSERT INTO user_accounts (id, member_id, username, password_hash, is_admin) VALUES (?, ?, ?, ?, true)",
                 account, member, request.username(), hasher.hash(request.password()));
         codes.close();

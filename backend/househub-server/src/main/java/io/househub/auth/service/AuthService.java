@@ -8,6 +8,7 @@ import io.househub.auth.persistence.AuthSession;
 import io.househub.auth.persistence.AuthSessionRepository;
 import io.househub.auth.persistence.UserAccount;
 import io.househub.auth.persistence.UserAccountRepository;
+import io.househub.household.HouseholdService;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -36,10 +37,13 @@ public class AuthService {
     private final PasswordHasher hasher;
     private final AuthProperties properties;
     private final Clock clock;
+    private final HouseholdService households;
     private final String dummyHash;
 
     public AuthService(UserAccountRepository accounts, AuthSessionRepository sessions,
-                       PasswordHasher hasher, AuthProperties properties, Clock clock) {
+                       PasswordHasher hasher, AuthProperties properties, Clock clock,
+                       HouseholdService households) {
+        this.households = households;
         this.accounts = accounts;
         this.sessions = sessions;
         this.hasher = hasher;
@@ -112,7 +116,7 @@ public class AuthService {
 
     private boolean isMemberActive(UserAccount account) {
         // An inactive member keeps no sign-in (coordinator default, owner to confirm).
-        return Boolean.TRUE.equals(accounts.memberIsActive(account.getMemberId()));
+        return households.isMemberActive(account.getMemberId());
     }
 
     private Instant sessionExpiry(Instant createdAt, Instant now) {
