@@ -185,6 +185,25 @@ class PairingFlowTest {
     }
 
     @Test
+    void aSignedInAdminCanReadTheirOwnAccount() throws Exception {
+        // Guards the transaction on AuthService.currentAccount: a signed-in request must not fail.
+        seedHousehold("ian", true);
+        Cookie session = signIn("ian");
+        mvc.perform(get("/api/v1/auth/me").cookie(session))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.username").value("ian"));
+    }
+
+    @Test
+    void aCodeStopsWorkingWhenItsAdminIsDemoted() throws Exception {
+        seedHousehold("ian", true);
+        Cookie session = signIn("ian");
+        String code = createCode(session);
+        jdbc.update("UPDATE user_accounts SET is_admin = false");
+        assertThat(pair(code).getResponse().getStatus()).isEqualTo(400);
+    }
+
+    @Test
     void aWrongCodeIsRefusedWithoutEchoingIt() throws Exception {
         MvcResult r = pair("ZZZZZ-ZZZZZ");
         assertThat(r.getResponse().getStatus()).isEqualTo(400);

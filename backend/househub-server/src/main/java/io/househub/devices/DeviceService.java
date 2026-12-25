@@ -1,8 +1,8 @@
 package io.househub.devices;
 
+import io.househub.auth.service.AuthService;
 import io.househub.auth.service.SessionTokens;
 import io.househub.core.security.Caller;
-import io.househub.auth.service.AuthService;
 import io.househub.household.HouseholdService;
 import java.security.SecureRandom;
 import java.time.Clock;
