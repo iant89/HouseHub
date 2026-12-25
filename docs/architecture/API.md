@@ -40,6 +40,7 @@ Login attempts are rate limited per account and per client address. After repeat
 | POST | `/auth/login` | none | Start a session. |
 | POST | `/auth/logout` | session | End the session. |
 | GET | `/auth/me` | session | Current account and member. |
+| GET | `/auth/csrf` | none | Sets the `househub_csrf` cookie and returns the token. Send it back in `X-CSRF-Token` on unsafe methods. Unsafe requests without a matching token get 403 `CSRF_FAILED`. |
 | GET | `/household` | any | Household name, time zone, and member summaries (no secrets). |
 | PATCH | `/household` | adult | Update name or time zone. |
 | GET | `/members` | any | Family members (id, name, kind, colour, avatar). |
