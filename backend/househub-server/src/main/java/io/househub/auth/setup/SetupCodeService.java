@@ -57,6 +57,7 @@ public class SetupCodeService {
             attempts++;
             if (attempts >= MAX_ATTEMPTS) {
                 close();
+                log.warn("First-admin setup was closed after {} wrong codes. Restart the server to get a new code.", MAX_ATTEMPTS);
             }
         }
         return ok;
