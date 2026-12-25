@@ -55,10 +55,13 @@ public class AuthSession {
     public Instant getRevokedAt() { return revokedAt; }
 
     /** Sliding idle timeout: each use moves the expiry forward. */
-    public void touch(Instant now, Instant newExpiry) {
+    public void touch(Instant now, Instant newExpiry, Instant absoluteExpiry) {
         lastSeenAt = now;
-        expiresAt = newExpiry;
+        expiresAt = newExpiry.isAfter(absoluteExpiry) ? absoluteExpiry : newExpiry;
     }
+
+    /** The absolute cap: the session ends at this time even while in use. */
+    public Instant getCreatedAt() { return createdAt; }
 
     public void revoke(Instant now) {
         revokedAt = now;

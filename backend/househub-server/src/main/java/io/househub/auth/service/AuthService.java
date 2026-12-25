@@ -65,7 +65,7 @@ public class AuthService {
         }
         // Always hash, so a disabled account takes the same time as a wrong password.
         boolean passwordMatches = hasher.matches(rawPassword, account.getPasswordHash());
-        if (!account.isEnabled() || !passwordMatches) {
+        if (!account.isEnabled() || !passwordMatches || !isMemberActive(account)) {
             account.recordFailure(now, properties.maxFailedLogins(), properties.lockoutMinutes());
             accounts.saveAndFlush(account);
             throw new InvalidCredentialsException();
@@ -74,7 +74,7 @@ public class AuthService {
         accounts.saveAndFlush(account);
 
         String token = SessionTokens.newToken();
-        Instant expiresAt = now.plus(Duration.ofDays(properties.sessionIdleDays()));
+        Instant expiresAt = sessionExpiry(now, now);
         sessions.save(new AuthSession(UUID.randomUUID(), account.getId(), SessionTokens.hash(token), now,
                 expiresAt, truncate(userAgent)));
         return new LoginResult(token, account.getId(), account.isAdmin(), expiresAt);
@@ -93,10 +93,11 @@ public class AuthService {
         }
         AuthSession session = found.get();
         UserAccount account = accounts.findById(session.getAccountId()).orElse(null);
-        if (account == null || !account.isEnabled()) {
+        if (account == null || !account.isEnabled() || !isMemberActive(account)) {
             return Optional.empty();
         }
-        session.touch(now, now.plus(Duration.ofDays(properties.sessionIdleDays())));
+        session.touch(now, now.plus(Duration.ofDays(properties.sessionIdleDays())),
+                session.getCreatedAt().plus(Duration.ofDays(properties.sessionMaxDays())));
         return Optional.of(new CurrentAccount(account.getId(), account.getMemberId(), account.getUsername(),
                 account.isAdmin()));
     }
@@ -107,6 +108,17 @@ public class AuthService {
             return;
         }
         sessions.findByTokenHash(SessionTokens.hash(token)).ifPresent(s -> s.revoke(clock.instant()));
+    }
+
+    private boolean isMemberActive(UserAccount account) {
+        // An inactive member keeps no sign-in (coordinator default, owner to confirm).
+        return Boolean.TRUE.equals(accounts.memberIsActive(account.getMemberId()));
+    }
+
+    private Instant sessionExpiry(Instant createdAt, Instant now) {
+        Instant idle = now.plus(Duration.ofDays(properties.sessionIdleDays()));
+        Instant absolute = createdAt.plus(Duration.ofDays(properties.sessionMaxDays()));
+        return idle.isAfter(absolute) ? absolute : idle;
     }
 
     private static String truncate(String userAgent) {

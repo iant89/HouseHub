@@ -212,5 +212,6 @@ These need the owner's decision before the related design is written. Nothing he
 - **Lockout:** 5 failed sign-ins lock the account for 15 minutes (O-7 recommendation). A locked account returns 423 with `Retry-After`, even for the right password. Values are configuration (`househub.auth.*`).
 - **Cookie Secure flag:** off by default, set by configuration (O-44).
 - **Not in this PR:** CSRF tokens on unsafe methods (API.md section 2 requires a double-submit token; `SameSite=Strict` is the only protection for now), per-address rate limiting, the bootstrap of the first admin account, the deferred trigger that checks `family_members.kind = 'ADULT'`, devices and PIN, and the OAuth cookie. Each needs a decision or its own PR.
+- **Coordinator defaults (2026-12-25, owner to confirm):** an inactive adult (`family_members.active = false`) cannot sign in; a session ends at most 90 days after sign-in even while in use (`househub.auth.session-max-days`); the lockout trade-off is accepted on the home network for now.
 - **Ownership:** `AuthService` owns sign-in. Other modules call it through the public package. Children have no account (ADR-008).
 

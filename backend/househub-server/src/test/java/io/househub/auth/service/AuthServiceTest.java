@@ -43,6 +43,7 @@ class AuthServiceTest {
         service = new AuthService(accounts, sessions, hasher, AuthProperties.defaults(), clock);
         ian = new UserAccount(UUID.randomUUID(), UUID.randomUUID(), "ian", hasher.hash("correct horse"), true);
         when(accounts.findForSignInByUsername("ian")).thenReturn(Optional.of(ian));
+        when(accounts.memberIsActive(any())).thenReturn(true);
     }
 
     @Test
@@ -79,6 +80,14 @@ class AuthServiceTest {
         assertThatThrownBy(() -> service.login("ian", "correct horse", null))
                 .isInstanceOf(AccountLockedException.class)
                 .satisfies(e -> assertThat(((AccountLockedException) e).getRetryAfterSeconds()).isEqualTo(900));
+        verify(sessions, never()).save(any());
+    }
+
+    @Test
+    void inactiveMemberCannotSignIn() {
+        when(accounts.memberIsActive(any())).thenReturn(false);
+        assertThatThrownBy(() -> service.login("ian", "correct horse", null))
+                .isInstanceOf(InvalidCredentialsException.class);
         verify(sessions, never()).save(any());
     }
 

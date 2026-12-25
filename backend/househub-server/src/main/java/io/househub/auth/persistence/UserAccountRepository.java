@@ -14,4 +14,8 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, UUID> 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from UserAccount a where lower(a.username) = lower(:username)")
     Optional<UserAccount> findForSignInByUsername(@Param("username") String username);
+
+    /** Whether the member behind an account is still active (family_members.active). */
+    @Query(value = "select fm.active from family_members fm where fm.id = :memberId", nativeQuery = true)
+    Boolean memberIsActive(@Param("memberId") UUID memberId);
 }

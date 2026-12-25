@@ -4,6 +4,8 @@ househub:
   # Sign-in settings (DECISIONS.md O-7: recommended values, owner confirmation pending).
   auth:
     session-idle-days: ${HOUSEHUB_SESSION_IDLE_DAYS:14}
+    # Absolute cap: a session ends this many days after sign-in, even when in use (coordinator default, owner to confirm).
+    session-max-days: ${HOUSEHUB_SESSION_MAX_DAYS:90}
     max-failed-logins: ${HOUSEHUB_MAX_FAILED_LOGINS:5}
     lockout-minutes: ${HOUSEHUB_LOCKOUT_MINUTES:15}
     # Off over HTTP (O-44). Turn on when HouseHub is served over HTTPS.
