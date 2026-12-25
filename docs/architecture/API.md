@@ -43,8 +43,8 @@ Login attempts are rate limited per account and per client address. After repeat
 | GET | `/household` | any | Household name, time zone, and member summaries (no secrets). |
 | PATCH | `/household` | adult | Update name or time zone. |
 | GET | `/members` | any | Family members (id, name, kind, colour, avatar). |
-| POST | `/members` | adult, PIN if device | Add a family member. |
-| PATCH | `/members/{id}` | adult, PIN if device | Edit a member. `If-Match` required. |
+| POST | `/members` | adult session only (O-32) | Add a family member. Refused on displays. |
+| PATCH | `/members/{id}` | adult session only (O-32) | Edit a member. `If-Match` required. Refused on displays. |
 | POST | `/members/{id}/avatar` | adult | Upload an avatar (multipart, validated, see 3.5). |
 
 ### 3.2 Devices and PIN (ADR-017)

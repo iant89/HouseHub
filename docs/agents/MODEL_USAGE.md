@@ -16,9 +16,9 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 
 | Model | Assignments | Escalations | Reviews |
 |-------|-------------|-------------|---------|
-| Haiku 5.5 | 3 (HH-0001, HH-0004 in part, HH-0005) | 0 | 0 |
+| Haiku 5.5 | 5 (HH-0001, HH-0004 in part, HH-0005, HH-0021) | 0 | 0 |
 | Sonnet 5.6 | 7 (HH-0007, HH-0009, HH-0011, HH-0013, HH-0015, HH-0016, HH-0018) | 0 | 0 |
-| Opus 5.6 | 10 (HH-0002, HH-0003, HH-0006, HH-0008, HH-0010, HH-0012, HH-0014, HH-0017, HH-0019) | 0 | 9 (8 complete, 1 pending HH-0019) |
+| Opus 5.6 | 11 (HH-0002, HH-0003, HH-0006, HH-0008, HH-0010, HH-0012, HH-0014, HH-0017, HH-0019, HH-0020) | 0 | 10 (9 complete, 1 pending HH-0019 result recorded) |
 
 ## Assignment History
 
@@ -306,6 +306,36 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Escalation Reason: None
 - Outcome: CHANGES REQUIRED (1 critical: API 6 no-PIN note contradicted the matrix, fixed by the Project Lead; 4 major: occurrences of a deleted or non-repeating master, explicit null recurrence on non-repeating events, seriesMasterId missing from the Busy form, Google split of a hidden series without a fallback). Coordinator asked for no further rounds; these remain open.
 - Review Status: Remaining items listed for the owner and the Phase 4 spike. No further review round.
+
+### Assignment: HH-0020
+- Date: 2026-12-25
+- Thread: OPUS 5.6: Review Structure And UI Foundations
+- Agent Role: Opus Code Reviewer
+- Model: Opus 5.6 (subagent, model set to opus)
+- Task: One review of UI_ARCHITECTURE.md and PROJECT_STRUCTURE.md
+- Reason: Coordinator asked for an Opus review of the two documents before Phase 2
+- Files/Modules: `docs/ui/UI_ARCHITECTURE.md`, `docs/development/PROJECT_STRUCTURE.md`; read only
+- Status: COMPLETED (review-only)
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: CHANGES REQUIRED (1 critical: no-PIN wording; 10 major: gating states, unlock rules, restricted events, breakpoints, colour storage, public packages, stale versions, API client location, Flyway location, end-to-end timing). Fixes applied in HH-0021.
+- Review Status: Fixes applied; no further review requested
+
+### Assignment: HH-0021
+- Date: 2026-12-25
+- Thread: HAIKU 5.5: Apply Structure And UI Review Fixes
+- Agent Role: Documentation Engineer
+- Model: Haiku 5.5 (subagent, model set to haiku)
+- Task: Apply HH-0020 findings to UI_ARCHITECTURE.md and PROJECT_STRUCTURE.md
+- Reason: Routine documentation
+- Files/Modules: `docs/ui/UI_ARCHITECTURE.md`, `docs/development/PROJECT_STRUCTURE.md`
+- Status: COMPLETED
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Fixes applied. Project Lead aligned the display PIN wording with API.md, changed API.md member rows to adult session only, and recorded O-2 check results, O-44 (HTTPS) and O-45 (colour storage) in DECISIONS.md.
+- Review Status: Not reviewed again (no further round requested)
 
 ## Escalation History
 
