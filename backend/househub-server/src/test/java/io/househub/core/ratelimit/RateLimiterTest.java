@@ -63,4 +63,21 @@ class RateLimiterTest {
             return now;
         }
     }
+
+    @Test
+    void retryAfterIsRoundedUpMidWindow() {
+        MutableClock clock = new MutableClock(T0);
+        RateLimiter limiter = new RateLimiter(clock);
+        for (int i = 0; i <= RateLimiter.LIMIT; i++) {
+            limiter.retryAfterSeconds("k");
+        }
+        clock.now = T0.plusMillis(1);
+        assertThat(limiter.retryAfterSeconds("k")).isEqualTo(RateLimiter.WINDOW.toSeconds());
+    }
+
+    @Test
+    void ipv6ClientsShareTheSixtyFourBitPrefix() {
+        assertThat(RateLimiter.keyFor("2001:db8:0:1::1")).isEqualTo(RateLimiter.keyFor("2001:db8:0:1:ffff::9"));
+        assertThat(RateLimiter.keyFor("2001:db8:0:1::1")).isNotEqualTo(RateLimiter.keyFor("2001:db8:0:2::1"));
+    }
 }
