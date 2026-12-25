@@ -86,6 +86,14 @@ public class AuthService {
 
     /** Returns the account for an active session and slides its idle expiry, or empty if none is valid. */
     @Transactional
+    /** True when the account is enabled, is an admin, and its member is still active. Used by other modules. */
+    public boolean isActiveAdmin(UUID accountId) {
+        return accounts.findById(accountId)
+                .filter(acc -> acc.isEnabled() && acc.isAdmin())
+                .map(acc -> households.isMemberActive(acc.getMemberId()))
+                .orElse(false);
+    }
+
     public Optional<CurrentAccount> currentAccount(String token) {
         if (token == null || token.isBlank()) {
             return Optional.empty();

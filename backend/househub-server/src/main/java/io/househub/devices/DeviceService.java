@@ -2,6 +2,7 @@ package io.househub.devices;
 
 import io.househub.auth.service.SessionTokens;
 import io.househub.core.security.Caller;
+import io.househub.auth.service.AuthService;
 import io.househub.household.HouseholdService;
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -41,9 +42,11 @@ public class DeviceService {
 
     private final JdbcTemplate jdbc;
     private final HouseholdService households;
+    private final AuthService auth;
     private final Clock clock;
 
-    public DeviceService(JdbcTemplate jdbc, HouseholdService households, Clock clock) {
+    public DeviceService(JdbcTemplate jdbc, HouseholdService households, AuthService auth, Clock clock) {
+        this.auth = auth;
         this.jdbc = jdbc;
         this.households = households;
         this.clock = clock;
@@ -69,16 +72,17 @@ public class DeviceService {
     public PairedDevice exchange(String code) {
         Instant now = clock.instant();
         List<java.util.Map<String, Object>> rows = jdbc.queryForList(
-                "SELECT id, household_id, device_name, device_kind FROM device_pairing_codes"
-                        + " WHERE code_hash = ? AND used_at IS NULL AND expires_at > ?"
-                        + " AND EXISTS (SELECT 1 FROM user_accounts ua JOIN family_members fm ON fm.id = ua.member_id"
-                        + "   WHERE ua.id = device_pairing_codes.created_by_account_id AND ua.is_admin AND fm.active)"
-                        + " FOR UPDATE",
+                "SELECT id, household_id, device_name, device_kind, created_by_account_id FROM device_pairing_codes"
+                        + " WHERE code_hash = ? AND used_at IS NULL AND expires_at > ? FOR UPDATE",
                 SessionTokens.hash("pair:" + normalise(code)), java.sql.Timestamp.from(now));
         if (rows.isEmpty()) {
             throw new PairingCodeInvalidException();
         }
         var row = rows.get(0);
+        // The code dies with the admin who issued it: deactivated, disabled or demoted accounts cannot pair.
+        if (!auth.isActiveAdmin((UUID) row.get("created_by_account_id"))) {
+            throw new PairingCodeInvalidException();
+        }
         UUID pairingId = (UUID) row.get("id");
         UUID household = (UUID) row.get("household_id");
         String token = SessionTokens.newToken();
