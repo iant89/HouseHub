@@ -191,3 +191,15 @@ These need the owner's decision before the related design is written. Nothing he
 - **O-16. Internationalisation.** Is more than one language needed? *Recommendation:* English only in the first version.
 - **O-17. Browsers.** Which kiosk browser and family devices must be supported? *Recommendation:* the current two latest versions of Chromium-based and Safari browsers, with the kiosk browser chosen in Phase 6.
 - **O-18. Structure choices.** Shared API client as a separate package (recommended); which application is bootstrapped first in Phase 2 (recommendation: the backend, then `househub-web`); installation scripts in `deployment/scripts/` and developer scripts in `scripts/`; Java package `io.househub` and TypeScript scope `@househub` (proposed in [PROJECT_STRUCTURE.md](../development/PROJECT_STRUCTURE.md)); `storage/` ignored by Git from Phase 2; the `home` module name kept (see [MODULES.md](MODULES.md)).
+
+### ADR-020: Phase 2 backend stack and build choices (2026-12-25)
+- **Status:** Implemented in the Phase 2 backend bootstrap PR. Pending owner confirmation of the tooling choices (the version pins follow O-2 and ADR-019).
+- **Versions confirmed on the official pages (2026-12-25):** Java 21 (ADR-002); Spring Boot **4.2.1**, the current release on spring.io, which supports Java 21; Node **26.15.1** LTS (`nodejs.org`); PostgreSQL **19.0** (`postgresql.org/support/versioning`, the current minor of 19); Ubuntu Server **26.04.1** LTS (`ubuntu.com`).
+- **Why Spring Boot 4.2.1:** it is the current GA line and is supported on Java 21. The 4.0 line reaches end of life on 31 December 2026, so it is not chosen.
+- **Build tool:** Maven, with the Spring Boot parent POM. Maven has no extra dependencies beyond the JDK and the Spring Boot starters. The POM packages `database/migrations/` on the classpath as `db/migration` (PROJECT_STRUCTURE.md section 4).
+- **Migrations:** Flyway, with the default `V<number>__<description>.sql` naming. The baseline `V1__baseline.sql` creates no tables.
+- **Module-boundary check:** ArchUnit (JUnit 5), run with the backend tests. It checks for cycles between modules and that `core` depends on no feature module.
+- **Tests:** JUnit 5 and AssertJ with Spring Boot test support. Testcontainers PostgreSQL is declared for integration tests and runs where Docker is available.
+- **Frontend (Phase 2 second PR):** npm workspaces, React, TypeScript (strict), Vite, Vitest. Recorded in the frontend PR.
+- **Local verification:** the backend was run as a jar against PostgreSQL 16.16 (the only PostgreSQL on the build machine). Flyway ran and `GET /api/v1/health` returned `UP`. PostgreSQL 19.0 is the target and must be tested before release.
+

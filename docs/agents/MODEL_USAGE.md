@@ -337,6 +337,21 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Outcome: Fixes applied. Project Lead aligned the display PIN wording with API.md, changed API.md member rows to adult session only, and recorded O-2 check results, O-44 (HTTPS) and O-45 (colour storage) in DECISIONS.md.
 - Review Status: Not reviewed again (no further round requested)
 
+### Assignment: HH-0022
+- Date: 2026-12-25
+- Thread: HAIKU 5.5: Build Backend Bootstrap (Phase 2)
+- Agent Role: Project Lead with implementation (no subagent spawned)
+- Model: Haiku 5.5 (self-reported; this session's model)
+- Task: Phase 2 backend bootstrap: Spring Boot 4.2.1, Flyway baseline, health endpoint, ArchUnit check, tests, local run
+- Reason: Routine implementation. Auth and sync are not in this PR and need Sonnet or Opus review when built
+- Files/Modules: `backend/househub-server/`, `database/migrations/V1__baseline.sql`, `.gitignore`, `storage/.gitkeep`, docs (DECISIONS ADR-020, PROJECT_STATUS, CHANGELOG)
+- Status: COMPLETED (tests pass; PostgreSQL 19 check pending)
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: 3 unit and architecture tests pass; jar run against PostgreSQL 16.16 shows Flyway migrating and health returning UP. Opus review NOT yet requested: the auth and sync PRs require it under CODE_REVIEW_POLICY.md, and this bootstrap has no schema or security logic.
+- Review Status: Not reviewed
+
 ## Escalation History
 
 No escalations recorded.

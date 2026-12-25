@@ -1,0 +1,38 @@
+# HouseHub backend configuration. Values come from environment variables in Docker (see deployment/ in Phase 2 drafts).
+househub:
+  version: ${HOUSEHUB_VERSION:0.1.0-SNAPSHOT}
+
+server:
+  port: ${HOUSEHUB_PORT:8080}
+  # HTTP only for now (O-44). HTTPS is added later with a domain.
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: househub-server
+  datasource:
+    url: ${HOUSEHUB_DB_URL:jdbc:postgresql://localhost:5432/househub}
+    username: ${HOUSEHUB_DB_USER:househub}
+    password: ${HOUSEHUB_DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+logging:
+  level:
+    root: INFO
+    io.househub: INFO
