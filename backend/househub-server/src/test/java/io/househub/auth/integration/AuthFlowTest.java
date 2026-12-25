@@ -90,6 +90,12 @@ class AuthFlowTest {
     }
 
     @Test
+    void encodedPathsCannotSkipTheCsrfCheck() throws Exception {
+        mvc.perform(post("/%61pi/v1/auth/logout")).andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/auth/logout;x=1")).andExpect(status().isForbidden());
+    }
+
+    @Test
     void loginSetsASecureSessionCookieAndMeReturnsTheAccount() throws Exception {
         jakarta.servlet.http.Cookie csrf = csrfCookie();
         MvcResult login = mvc.perform(signIn(PASSWORD, csrf))
