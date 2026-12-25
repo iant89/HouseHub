@@ -3,7 +3,6 @@ package io.househub.devices;
 import io.househub.auth.service.SessionTokens;
 import io.househub.core.security.Caller;
 import io.househub.household.HouseholdService;
-import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Duration;
@@ -92,6 +91,7 @@ public class DeviceService {
 
     @Transactional(readOnly = true)
     public List<DeviceView> list(Caller caller) {
+        requireAdmin(caller);
         UUID household = households.householdOfMember(caller.memberId())
                 .orElseThrow(() -> new IllegalStateException("Caller's member is missing"));
         return jdbc.query("SELECT id, name, kind, last_seen_at, revoked_at FROM devices WHERE household_id = ? ORDER BY created_at, id",
@@ -143,6 +143,6 @@ public class DeviceService {
     }
 
     static String normalise(String code) {
-        return code.trim().toUpperCase().replace("-", "");
+        return code.trim().toUpperCase(java.util.Locale.ROOT).replace("-", "");
     }
 }

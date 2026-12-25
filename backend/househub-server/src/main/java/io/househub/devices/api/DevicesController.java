@@ -30,7 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/devices")
 public class DevicesController {
 
-    public record PairingCreateRequest(@NotBlank @Size(max = 60) String name,
+    public record PairingCreateRequest(@NotBlank @Size(max = 60) @Pattern(regexp = "^[^\\p{Cntrl}]*$") String name,
                                        @NotBlank @Pattern(regexp = "DISPLAY|BROWSER|ADMIN_CONSOLE") String kind) {
     }
 

@@ -12,6 +12,7 @@ import io.househub.auth.PasswordHasher;
 import com.jayway.jsonpath.JsonPath;
 import jakarta.servlet.http.Cookie;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -52,6 +53,7 @@ class PairingFlowTest {
     private PasswordHasher hasher;
 
     @BeforeEach
+    @AfterEach
     void clean() {
         jdbc.update("DELETE FROM devices");
         jdbc.update("DELETE FROM device_pairing_codes");
@@ -122,6 +124,16 @@ class PairingFlowTest {
         mvc.perform(post("/api/v1/devices").cookie(session, csrf).header("X-CSRF-Token", csrf.getValue())
                         .contentType("application/json")
                         .content("{\"name\":\"Hall display\",\"kind\":\"DISPLAY\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("ADMIN_REQUIRED"));
+    }
+
+    @Test
+    void aNonAdultCannotListDevices() throws Exception {
+        seedHousehold("ian", true);
+        seedHousehold("kim", false);
+        Cookie session = signIn("kim");
+        mvc.perform(get("/api/v1/devices").cookie(session))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("ADMIN_REQUIRED"));
     }
