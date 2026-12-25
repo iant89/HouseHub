@@ -135,6 +135,7 @@ public class PinService {
     /**
      * Events and members from a display: always needs an unexpired unlock (API.md section 6). Whether this holds
      * when no PIN is set is an owner question, so this is strict until it is answered.
+     * The gate proves an unlock, not that a parent is at the display (O-32): callers must not treat it as a parent check.
      */
     @Transactional(readOnly = true)
     public boolean mayEditEventsAndMembers(DeviceService.DevicePrincipal device) {
