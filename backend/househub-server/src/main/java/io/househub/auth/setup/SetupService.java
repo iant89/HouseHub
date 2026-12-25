@@ -3,6 +3,7 @@ package io.househub.auth.setup;
 import io.househub.auth.PasswordHasher;
 import io.househub.auth.error.SetupClosedException;
 import io.househub.auth.error.SetupCodeInvalidException;
+import io.househub.auth.error.SetupInvalidException;
 import io.househub.auth.persistence.UserAccountRepository;
 import java.time.ZoneId;
 import java.util.UUID;
@@ -48,13 +49,12 @@ public class SetupService {
         if (accounts.existsByAdminTrue()) {
             throw new SetupClosedException();
         }
+        // Validate the input before the code is used, so a typo does not close setup.
+        if (!ZoneId.getAvailableZoneIds().contains(request.timeZone())) {
+            throw new SetupInvalidException("timeZone must be an IANA zone such as Europe/London");
+        }
         if (!codes.verify(request.setupCode())) {
             throw new SetupCodeInvalidException();
-        }
-        try {
-            ZoneId.of(request.timeZone());
-        } catch (RuntimeException e) {
-            throw new IllegalArgumentException("Unknown time zone", e);
         }
         UUID household = UUID.randomUUID();
         UUID member = UUID.randomUUID();

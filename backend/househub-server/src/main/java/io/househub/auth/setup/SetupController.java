@@ -16,13 +16,13 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Creates the first admin account. Available only while no admin exists (ADR-021). */
+/** Creates the first admin account. Available only while no admin exists (ADR-022). */
 @RestController
 @RequestMapping("/api/v1/setup")
 public class SetupController {
 
     public record AdminSetupRequest(
-            @NotBlank String setupCode,
+            @NotBlank @Size(max = 20) String setupCode,
             @NotBlank @Size(max = 100) String householdName,
             @NotBlank @Size(max = 60) String timeZone,
             @NotBlank @Size(max = 60) String displayName,
