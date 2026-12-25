@@ -427,6 +427,21 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Outcome: Pending
 - Review Status: Pending
 
+### Assignment: HH-0029
+- Date: 2026-12-25
+- Thread: HAIKU 5.5: Add Rate Limiting (Phase 2)
+- Agent Role: Project Lead with implementation
+- Model: Haiku 5.5 (self-reported)
+- Task: Per-address fixed-window limiter for sign-in and setup; forwarded headers ignored (ADR-023)
+- Reason: Routine implementation. Security-sensitive, so Opus review is required before merge.
+- Files/Modules: `backend/househub-server/src/main/java/io/househub/core/ratelimit/`, auth controllers and handlers, `application.yml`
+- Status: IMPLEMENTED; unit tests pass; Opus review pending
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Pending
+- Review Status: Pending
+
 ## Escalation History
 
 No escalations recorded.

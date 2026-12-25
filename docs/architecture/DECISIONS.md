@@ -223,3 +223,10 @@ These need the owner's decision before the related design is written. Nothing he
 - **Why:** the password is not stored in configuration or the environment.
 - **Open:** the owner may prefer another method for supplying the first password.
 
+### ADR-023: Per-address rate limiting and forwarded headers (2026-12-25, coordinator defaults; owner to confirm)
+- **Status:** Implemented in the Phase 2 rate-limiting PR.
+- **Limit:** sign-in and first-admin setup allow 20 attempts per client address in a 10-minute fixed window, then 429 with `Retry-After`. Per-account lockout (ADR-021) still applies.
+- **Forwarded headers:** ignored (`server.forward-headers-strategy: none`). The key is the TCP peer address. A trusted-proxy setting is for later, when a reverse proxy is in front.
+- **Docker:** published ports can show the Docker bridge address instead of the real client, so all clients may share one key. The effect is that one client can use up the limit for everyone. To check on the target host, run a sign-in from two devices and confirm they count separately. Not yet verified.
+- **Scope:** in memory, so the counts reset on restart. Fine for a single server on a home network.
+

@@ -2,6 +2,7 @@ package io.househub.auth.api;
 
 import io.househub.auth.error.AccountLockedException;
 import io.househub.auth.error.InvalidCredentialsException;
+import io.househub.core.ratelimit.RateLimitedException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -39,5 +40,15 @@ public class AuthExceptionHandler {
         problem.setTitle("Invalid request");
         problem.setProperty("code", "VALIDATION_FAILED");
         return ResponseEntity.badRequest().body(problem);
+    }
+
+    @ExceptionHandler(RateLimitedException.class)
+    public ResponseEntity<ProblemDetail> rateLimited(RateLimitedException e) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts");
+        problem.setTitle("Too many attempts");
+        problem.setProperty("code", "RATE_LIMITED");
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(e.getRetryAfterSeconds()))
+                .body(problem);
     }
 }
