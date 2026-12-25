@@ -4,7 +4,9 @@ import io.househub.core.ratelimit.RateLimitedException;
 import io.househub.core.ratelimit.RateLimiter;
 import io.househub.core.security.Caller;
 import io.househub.core.security.CallerResolver;
+import io.househub.devices.DeviceNotFoundException;
 import io.househub.devices.DeviceService;
+import io.househub.devices.PinService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -49,8 +51,10 @@ public class DevicesController {
     private final DeviceService devices;
     private final CallerResolver callers;
     private final RateLimiter rateLimiter;
+    private final PinService pins;
 
-    public DevicesController(DeviceService devices, CallerResolver callers, RateLimiter rateLimiter) {
+    public DevicesController(DeviceService devices, CallerResolver callers, RateLimiter rateLimiter, PinService pins) {
+        this.pins = pins;
         this.devices = devices;
         this.callers = callers;
         this.rateLimiter = rateLimiter;
@@ -99,6 +103,31 @@ public class DevicesController {
         return devices.resolveToken(token)
                 .map(p -> ResponseEntity.ok((Object) new DeviceMe(p.deviceId(), p.householdId(), p.kind())))
                 .orElseGet(this::unauthorised);
+    }
+
+    public record PinUnlockRequest(@NotBlank @Pattern(regexp = "^[0-9]{4}$") String pin) {
+    }
+
+    public record PinUnlocked(java.time.Instant expiresAt) {
+    }
+
+    /** A display unlocks itself with the household PIN for 10 minutes. {id} must be the calling device. */
+    @PostMapping("/{id}/pin-unlock")
+    public ResponseEntity<?> unlockWithPin(@PathVariable UUID id, @Valid @RequestBody PinUnlockRequest body,
+                                           HttpServletRequest request) {
+        long wait = rateLimiter.retryAfterSeconds("pin-unlock", request.getRemoteAddr());
+        if (wait > 0) throw new RateLimitedException(wait);
+        DeviceService.DevicePrincipal device = bearer(request).orElse(null);
+        if (device == null) return unauthorised();
+        if (!device.deviceId().equals(id)) throw new DeviceNotFoundException();
+        PinService.Unlock unlock = pins.unlock(device, body.pin());
+        return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "no-store").body(new PinUnlocked(unlock.expiresAt()));
+    }
+
+    private java.util.Optional<DeviceService.DevicePrincipal> bearer(HttpServletRequest request) {
+        String header = request.getHeader(HttpHeaders.AUTHORIZATION);
+        String token = header != null && header.startsWith("Bearer ") ? header.substring(7) : null;
+        return devices.resolveToken(token);
     }
 
     private ResponseEntity<Object> unauthorised() {

@@ -58,9 +58,9 @@ Login attempts are rate limited per account and per client address. After repeat
 | PATCH | `/devices/{id}` | adult | Rename, change config. |
 | DELETE | `/devices/{id}` | admin | Revoke the token. |
 | GET | `/devices/me` | device | Returns the device behind the Bearer token (`deviceId`, `householdId`, `kind`). 401 if the token is unknown or revoked. |
-| PUT | `/household/display-pin` | adult | Set or change the 4-digit PIN. Requires the current password. |
-| DELETE | `/household/display-pin` | adult | Remove the PIN. |
-| POST | `/devices/{id}/pin-unlock` | device | Body `{ "pin": "1234" }`. Returns `{ "expiresAt": ... }` on success. `{id}` must be the calling device, otherwise 404. Rate limited, with lockout after repeated failures. |
+| PUT | `/household/display-pin` | admin | Set or change the 4-digit PIN. Requires the current password (403 `PASSWORD_INCORRECT`). Rate limited per address. |
+| DELETE | `/household/display-pin` | admin | Remove the PIN. Body `{ "currentPassword": "..." }`. Ends all unlocks. |
+| POST | `/devices/{id}/pin-unlock` | device | Body `{ "pin": "1234" }`. Returns `{ "expiresAt": ... }` on success. `{id}` must be the calling device, otherwise 404. Rate limited, with lockout after repeated failures: 5 wrong PINs lock unlocking for 15 minutes (423 `PIN_LOCKED`, `Retry-After`). Wrong PIN is 401 `PIN_INVALID`. No PIN set is 409 `PIN_NOT_SET`. |
 
 PIN gating: when a request comes from a display device, adding or editing events and tasks, and adding, editing or deleting members, requires an unexpired unlock for that device. Adding, editing or deleting events is for parents only (O-32), so a display with no unlock cannot do it. Checking off a chore or task completion does not need the PIN. If no PIN is set, no unlock is needed for tasks. Changing or removing the PIN expires all existing unlocks. Adult accounts on any device are not asked for the PIN.
 

@@ -236,6 +236,12 @@ These need the owner's decision before the related design is written. Nothing he
 - **Follow-up (minor, from the combined Opus recheck):** pruning in RateLimiter can drop a just-renewed window in a narrow race (use `remove(key, value)`); the limiter still scans at more than 10,000 active windows; a NUL character in household or display names gives a 500 and uses the setup code (validate before `codes.verify`); tests for the 90-day cap, inactive members with live sessions, unusual methods, setup 429, pruning, and control characters; `/auth/me` returns 401 without a problem body; `tsconfig.tsbuildinfo` is still tracked in the frontend branch; PR 6 history holds about 21 MB of node_modules from one earlier commit, so choose squash or a normal merge before merging.
 
 
+### ADR-026: Wall display PIN (2026-12-25, O-7 defaults; owner to confirm)
+- **Status:** Implemented in the Phase 2 display PIN PR, stacked on the pairing PR.
+- **Decision:** One optional 4-digit PIN per household, stored as an Argon2id hash. Only the admin can set, change or remove it, and each change needs the admin's current password. A display unlocks with the PIN for 10 minutes (`pin_unlocks`). Five wrong PINs lock unlocking for 15 minutes. Changing or removing the PIN ends all unlocks. Without a PIN, nothing is gated.
+- **Gate:** `PinService.mayEdit(deviceId, householdId)` is the check that adding or editing events and tasks will call. No such endpoints exist yet, so nothing is gated in practice today. Chores need no PIN (ADR-017).
+- **Open (owner):** API.md section 6 gives adults PIN rights, while O-1 gives the PIN to the admin. This PR follows O-1 (admin only). Also: the PIN is a 4-digit code, so the lockout and the per-address rate limit are the only brute-force protection on a display.
+
 ### ADR-025: Wall display pairing (2026-12-25, O-24 default 10 minutes; owner to confirm)
 - **Status:** Implemented in the Phase 2 pairing PR, stacked on the boundary PR.
 - **Decision:** An admin creates a pairing code with `POST /api/v1/devices` (name and kind DISPLAY, BROWSER or ADMIN_CONSOLE). The code is shown once, is valid for 10 minutes, and works once. `POST /api/v1/devices/pair` exchanges it for a device token, which is returned once. The server stores only a SHA-256 hash of the token and of the code, and the exchange takes a row lock so a code cannot be used twice. `GET /api/v1/devices/me` checks a token (Bearer).

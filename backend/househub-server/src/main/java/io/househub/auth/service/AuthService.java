@@ -84,6 +84,14 @@ public class AuthService {
         return new LoginResult(token, account.getId(), account.isAdmin(), expiresAt);
     }
 
+    /** True when the account exists, is enabled and the password matches. Used to confirm a sensitive change. */
+    public boolean verifyPassword(UUID accountId, String rawPassword) {
+        return accounts.findById(accountId)
+                .filter(UserAccount::isEnabled)
+                .map(acc -> hasher.matches(rawPassword, acc.getPasswordHash()))
+                .orElse(false);
+    }
+
     /** True when the account is enabled, is an admin, and its member is still active. Used by other modules. */
     @Transactional(readOnly = true)
     public boolean isActiveAdmin(UUID accountId) {
