@@ -67,8 +67,13 @@ public class AuthController {
 
     @GetMapping("/me")
     public ResponseEntity<MeResponse> me(HttpServletRequest request) {
-        return auth.currentAccount(readSessionToken(request).orElse(null))
-                .map(a -> ResponseEntity.ok(new MeResponse(a.accountId(), a.memberId(), a.username(), a.admin())))
+        Optional<String> token = readSessionToken(request);
+        return auth.currentAccount(token.orElse(null))
+                .map(a -> ResponseEntity.ok()
+                        // Reissue the cookie so the browser's lifetime follows the sliding idle expiry.
+                        .header(HttpHeaders.SET_COOKIE,
+                                sessionCookie(token.orElseThrow(), Duration.ofDays(properties.sessionIdleDays())).toString())
+                        .body(new MeResponse(a.accountId(), a.memberId(), a.username(), a.admin())))
                 .orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).build());
     }
 

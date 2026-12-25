@@ -53,7 +53,7 @@ public class AuthService {
     @Transactional(noRollbackFor = InvalidCredentialsException.class)
     public LoginResult login(String username, String rawPassword, String userAgent) {
         Instant now = clock.instant();
-        Optional<UserAccount> found = accounts.findByUsernameIgnoreCase(username);
+        Optional<UserAccount> found = accounts.findForSignInByUsername(username);
         if (found.isEmpty()) {
             hasher.matches(rawPassword, dummyHash);
             throw new InvalidCredentialsException();
@@ -63,7 +63,9 @@ public class AuthService {
             long seconds = Duration.between(now, account.getLockedUntil()).toSeconds();
             throw new AccountLockedException(Math.max(1, seconds));
         }
-        if (!account.isEnabled() || !hasher.matches(rawPassword, account.getPasswordHash())) {
+        // Always hash, so a disabled account takes the same time as a wrong password.
+        boolean passwordMatches = hasher.matches(rawPassword, account.getPasswordHash());
+        if (!account.isEnabled() || !passwordMatches) {
             account.recordFailure(now, properties.maxFailedLogins(), properties.lockoutMinutes());
             accounts.saveAndFlush(account);
             throw new InvalidCredentialsException();
@@ -90,11 +92,11 @@ public class AuthService {
             return Optional.empty();
         }
         AuthSession session = found.get();
-        session.touch(now, now.plus(Duration.ofDays(properties.sessionIdleDays())));
         UserAccount account = accounts.findById(session.getAccountId()).orElse(null);
         if (account == null || !account.isEnabled()) {
             return Optional.empty();
         }
+        session.touch(now, now.plus(Duration.ofDays(properties.sessionIdleDays())));
         return Optional.of(new CurrentAccount(account.getId(), account.getMemberId(), account.getUsername(),
                 account.isAdmin()));
     }

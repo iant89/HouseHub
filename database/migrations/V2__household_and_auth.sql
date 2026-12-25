@@ -1,7 +1,6 @@
 -- V2: household members and sign-in accounts (DATABASE.md sections 3.1 and 3.2).
 -- Requires PostgreSQL 18 or later for uuidv7(); the target is PostgreSQL 19 (ADR-019).
--- Children have no user_accounts row (ADR-008). The "account must be an ADULT" rule is enforced by
--- the auth service; the deferred trigger from DATABASE.md is still to be added.
+-- Children have no user_accounts row (ADR-008). A deferred trigger enforces that the member is an ADULT.
 
 CREATE TABLE households (
   id          uuid PRIMARY KEY DEFAULT uuidv7(),
@@ -55,3 +54,17 @@ CREATE TABLE sessions (
   CHECK ((device_id IS NULL) = (adult_rights_until IS NULL))
 );
 CREATE INDEX sessions_account_idx ON sessions (account_id) WHERE revoked_at IS NULL;
+
+CREATE OR REPLACE FUNCTION user_accounts_require_adult() RETURNS trigger AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM family_members WHERE id = NEW.member_id AND kind = 'ADULT') THEN
+    RAISE EXCEPTION 'user_accounts.member_id must reference an ADULT family member';
+  END IF;
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE CONSTRAINT TRIGGER user_accounts_adult_only
+  AFTER INSERT OR UPDATE OF member_id ON user_accounts
+  DEFERRABLE INITIALLY DEFERRED
+  FOR EACH ROW EXECUTE FUNCTION user_accounts_require_adult();

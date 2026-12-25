@@ -42,7 +42,7 @@ class AuthServiceTest {
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
         service = new AuthService(accounts, sessions, hasher, AuthProperties.defaults(), clock);
         ian = new UserAccount(UUID.randomUUID(), UUID.randomUUID(), "ian", hasher.hash("correct horse"), true);
-        when(accounts.findByUsernameIgnoreCase("ian")).thenReturn(Optional.of(ian));
+        when(accounts.findForSignInByUsername("ian")).thenReturn(Optional.of(ian));
     }
 
     @Test
@@ -66,7 +66,7 @@ class AuthServiceTest {
 
     @Test
     void unknownUserGetsTheSameErrorAsAWrongPassword() {
-        when(accounts.findByUsernameIgnoreCase(anyString())).thenReturn(Optional.empty());
+        when(accounts.findForSignInByUsername(anyString())).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.login("nobody", "whatever", null))
                 .isInstanceOf(InvalidCredentialsException.class);
     }
