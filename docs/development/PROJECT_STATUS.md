@@ -22,7 +22,7 @@ Phase 2, Foundation: **IN PROGRESS**. Owner approved Phase 2 start on 2026-12-25
 | Project structure (`development/PROJECT_STRUCTURE.md`) | IMPLEMENTED (design) | Draft; naming proposals need owner confirmation (O-18) |
 | Agent governance and model usage | IMPLEMENTED | `MODEL_USAGE.md` seeded |
 | Design system and UI Studio | NOT STARTED | Phase 3 |
-| Backend bootstrap | TESTING | Phase 2. Spring Boot 4.2.1, Flyway baseline, health endpoint, ArchUnit check (ADR-020). Tests pass; local run against PostgreSQL 16.16 only; PostgreSQL 19 test pending |
+| Backend bootstrap | IMPLEMENTED | Phase 2. Spring Boot 4.2.1, Flyway baseline, health endpoint, ArchUnit check (ADR-020). Merged (PR #3). PostgreSQL 19 check runs in CI (`.github/workflows/backend.yml`); first CI run pending |
 | Frontend bootstrap | NOT STARTED | Phase 2 |
 | Household, calendar, tasks, rewards, planning, media, import | NOT STARTED | Phases 4 and 5 |
 | Deployment (Docker, Nginx) | NOT STARTED | Docker only (ADR-011) |
