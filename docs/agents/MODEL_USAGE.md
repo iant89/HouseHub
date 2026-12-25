@@ -18,7 +18,7 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 |-------|-------------|-------------|---------|
 | Haiku 5.5 | 1 | 0 | 0 |
 | Sonnet | 0 | 0 | 0 |
-| Opus 5.6 | 1 (planned) | 0 | 0 |
+| Opus 5.6 | 1 | 0 | 1 |
 
 ## Assignment History
 
@@ -26,7 +26,7 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Date: 2026-12-25
 - Thread: HAIKU 5.5: Phase 1 Kickoff Documentation (session task title; no subagent)
 - Agent Role: Project Lead (main session)
-- Model: Haiku 5.5 (the session's own model; no subagent was spawned)
+- Model: Reported as Haiku 5.5; unverified (the thread was reported as claude-opus-5-6 at start). No subagent was spawned.
 - Task: Repository inspection, Phase 1 documentation draft, owner questions
 - Reason: Routine documentation and coordination
 - Files/Modules: `CLAUDE.md`, `docs/**`
@@ -40,17 +40,17 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 ### Assignment: HH-0002
 - Date: 2026-12-25
 - Thread: OPUS 5.6: Review Architecture Draft
-- Agent Role: Project Architect / Opus Code Reviewer
+- Agent Role: Opus Code Reviewer
 - Model: Opus 5.6
-- Task: Independent architecture review of `docs/architecture/ARCHITECTURE.md` and `DECISIONS.md`
-- Reason: Architecture is a PROMPT.md Opus responsibility
-- Files/Modules: `docs/architecture/*`
-- Status: PLANNED (not started)
+- Task: Independent review of the Phase 1 documentation against PROMPT.md
+- Reason: Architecture review is an Opus responsibility in PROMPT.md; requested by the coordinator
+- Files/Modules: `CLAUDE.md`, `docs/**`
+- Status: COMPLETED (review-only; no code changes by the reviewer)
 - Escalated: No
 - Previous Model: None
 - Escalation Reason: None
-- Outcome: Pending
-- Review Status: Pending
+- Outcome: CHANGES REQUIRED (1 critical, 6 major, minor items). Fixes applied by the Project Lead on the same PR.
+- Review Status: Findings returned to the Project Lead
 
 ## Escalation History
 
@@ -58,8 +58,8 @@ No escalations recorded.
 
 ## Opus Review History
 
-No Opus reviews recorded.
+- **HH-0002** (2026-12-25): Phase 1 documentation. Outcome: CHANGES REQUIRED (1 critical, 6 major). The reviewer's findings were applied to PR #1.
 
 ## Model Policy Exceptions
 
-- **HH-0001:** The Phase 1 architecture draft was written by the Project Lead on Haiku 5.5 instead of the Opus 5.6 Project Architect that PROMPT.md section 3 assigns to architecture. Reason: the owner asked for the Phase 1 document draft as a pull request to review. HH-0002 is the planned Opus review to close this gap.
+- **HH-0001:** The Phase 1 architecture draft was written by the Project Lead, reported as Haiku 5.5 (unverified; the thread was also reported as claude-opus-5-6 at start), instead of the Opus 5.6 Project Architect that PROMPT.md section 3 assigns to architecture. No architect was spawned for the draft. HH-0002 reviewed the draft afterwards.

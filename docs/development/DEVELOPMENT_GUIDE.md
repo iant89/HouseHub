@@ -9,7 +9,7 @@ Conventions for working on HouseHub. Phase 2 will add build and run instructions
 - Keep documentation in step with code changes.
 
 ## Repository rules
-- Root Markdown: only `CLAUDE.md` and `README.md` (ADR-004).
+- Root Markdown: only `CLAUDE.md` and `README.md` (ADR-004). `PROMPT.md` is also in the root, pending open question 5.
 - All other Markdown: under `docs/`, and linked from [docs/README.md](../README.md).
 - Do not commit secrets, local storage contents, or backups.
 
@@ -23,3 +23,6 @@ Unit, integration, API, UI component, and end-to-end tests for critical workflow
 
 ## Pull requests
 Each change goes on a branch and into a pull request for owner review. Phase 1 documentation is the first.
+
+## Before committing
+Run the checks in PROMPT.md section 20: root Markdown, docs index, links, `MODEL_USAGE.md`, `PROJECT_STATUS.md`, tests, builds, migrations, and no unrelated files. A feature is COMPLETE only when it meets PROMPT.md section 18.

@@ -14,9 +14,9 @@ Routine changes are reviewed by the Project Lead, with Sonnet review where the c
 Architectural correctness, separation of concerns, module boundaries, data integrity, security, performance, scalability, maintainability, error handling, regression risk, test coverage, and compatibility with the specifications.
 
 ## Outcomes
-APPROVED, APPROVED WITH RECOMMENDATIONS, CHANGES REQUIRED, or REJECTED. Every review lists summary, critical, major, and minor findings, recommended changes, architectural concerns, and a final recommendation.
+APPROVED, APPROVED WITH RECOMMENDATIONS, CHANGES REQUIRED, or REJECTED. Every review lists summary, critical, major, and minor findings, recommended changes, architectural concerns, and a final recommendation. The reviewer forwards ambiguities to the Project Lead for the owner and does not resolve them.
 
 The reviewer does not rewrite implementation code. Findings go back to the implementing agent. Every Opus review is recorded in [MODEL_USAGE.md](MODEL_USAGE.md).
 
 ## Phase 1
-The architecture draft in this pull request has not yet had an Opus review. Recommended before Phase 2 starts.
+The Phase 1 documentation was reviewed under HH-0002; see [MODEL_USAGE.md](MODEL_USAGE.md). Its findings were applied on the same pull request.

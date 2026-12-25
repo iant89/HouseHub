@@ -33,9 +33,9 @@ Decision log. Each entry records the decision, its source, and alternatives cons
 
 ### ADR-006: Calendar integration direction (partial)
 - **Date:** 2026-12-25
-- **Decision:** The owner wants a custom calendar that works with Google Calendar. Google Calendar and Microsoft 365 integrations are not a first-version priority.
+- **Decision:** The owner wants a custom HouseHub calendar that can incorporate into Google Calendar.
 - **Source:** Owner, in project thread.
-- **Still open:** whether HouseHub's calendar is the source of truth with sync to Google (see below).
+- **Still open:** source of truth and sync direction, whether Google sync is in the first version, and whether and when Microsoft 365 is included (see below).
 
 ### ADR-007: Later, not first version
 - **Date:** 2026-12-25
@@ -47,8 +47,10 @@ Decision log. Each entry records the decision, its source, and alternatives cons
 These need the owner's decision before the related design is written. Nothing here is assumed.
 
 1. **Docker or plain install.** PROMPT.md section 8 says the app must be installable without Docker. The owner said a Docker container "would be ideal" on Ubuntu Server. Which is required: plain systemd install with Docker optional, or a Docker-first deployment?
-2. **Calendar source of truth.** Is HouseHub's own calendar the master copy, with changes pushed out to Google (and optionally Microsoft and CalDAV)? Or does Google remain the master, with HouseHub as a view?
-3. **Account and role model.** The owner asked how the Skylight Calendar product handles logins, children, and permissions. The coordinator is researching this. Open points: do children need passwords; is there a wall-display PIN; which actions need a parent's approval; which roles exist?
-4. **Sonnet 5.6 availability.** PROMPT.md requires Sonnet 5.6. The owner listed Sonnet 5.5 and 5.6. Confirm which identifier to use. Not confirmed available in this session.
+2. **Calendar source of truth.** Is HouseHub's own calendar the master copy, with changes pushed out to Google (and optionally Microsoft and CalDAV)? Or does Google remain the master, with HouseHub as a view? Also open: one-way or two-way Google sync, whether it is in the first version, and whether and when Microsoft 365 is included.
+3. **Account and role model.** The owner asked how the Skylight Calendar product handles logins, children, and permissions. The coordinator has posted its findings and a proposal in the project chat; the owner has not decided. Open points: do children need passwords; is there a wall-display PIN; which actions need a parent's approval; which roles exist?
+4. **Model identifiers.** PROMPT.md specifies Haiku 5.5, Sonnet 5.6 and Opus 5.6. The owner listed 5.5 and 5.6 for all three. Confirm which versions to use and whether falling back to the other version is allowed. Sonnet 5.6 has not been confirmed available.
 5. **PROMPT.md location.** `PROMPT.md` is a Markdown file in the repository root, which PROMPT.md section 13 does not allow. It was not moved, because the owner has not decided. Should it move to `docs/` (for example `docs/agents/MASTER_PROMPT.md`), or stay as the one allowed exception, like README.md?
-6. **Model naming in agent threads.** The owner listed Haiku 5.5/5.6, Sonnet 5.5/5.6, and Opus 5.5/5.6. Confirm which exact model IDs PROMPT.md's hierarchy should map to.
+6. **Platform versions.** Node, PostgreSQL, and Ubuntu Server versions are not specified. Propose them, or name them.
+7. **Offline behaviour.** When a display or phone cannot reach the HouseHub server, is viewing enough, or must people also be able to make changes that sync later?
+8. **Technical names.** PROMPT.md uses `homehub-*` for directories and packages. Should these follow ADR-005 and become `househub-*`?

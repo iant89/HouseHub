@@ -12,17 +12,17 @@ Phase 1, Discovery and Architecture: **IN PROGRESS**.
 
 | Area | Status | Notes |
 |------|--------|-------|
-| Repository and documentation structure | IMPLEMENTED | Phase 1 docs drafted; awaiting owner review |
-| Architecture (`ARCHITECTURE.md`) | IMPLEMENTED | Draft; Opus review not yet done |
-| Decisions log (`DECISIONS.md`) | IMPLEMENTED | Several open questions |
-| Database design (`DATABASE.md`) | NOT STARTED | Needs account and calendar decisions |
-| API specification (`API.md`) | NOT STARTED | Needs account and calendar decisions |
+| Repository and documentation structure | IN PROGRESS | Phase 1 docs drafted; awaiting owner review |
+| Architecture (`ARCHITECTURE.md`) | IN PROGRESS | Draft; Opus review HH-0002 returned CHANGES REQUIRED, fixes applied |
+| Decisions log (`DECISIONS.md`) | IN PROGRESS | Several open questions |
+| Database design (`DATABASE.md`) | BLOCKED | Needs account and calendar decisions |
+| API specification (`API.md`) | BLOCKED | Needs account and calendar decisions |
 | Agent governance and model usage | IMPLEMENTED | `MODEL_USAGE.md` seeded |
 | UI foundation and design system | NOT STARTED | Phase 3 |
 | Backend bootstrap | NOT STARTED | Phase 2 |
 | Frontend bootstrap | NOT STARTED | Phase 2 |
 | Household, calendar, tasks, rewards, planning, media, import | NOT STARTED | Phases 4 and 5 |
-| Deployment (systemd, Nginx, Docker decision) | NOT STARTED | Blocked on Docker decision |
+| Deployment (systemd, Nginx, Docker decision) | BLOCKED | Blocked on Docker decision |
 
 ## Blocked
 

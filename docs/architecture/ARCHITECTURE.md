@@ -6,7 +6,7 @@
 
 HouseHub is a self-hosted household platform built as a **modular monolith**: one backend deployable, one database, and a set of frontend applications. Microservices are out of scope (see ADR-001).
 
-Target runtime: **Ubuntu Server**, Linux systemd services, behind Nginx, with PostgreSQL on the same host by default (ADR-003).
+Target host: **Ubuntu Server** (ADR-003), with Nginx in front and PostgreSQL as the database. Packaging (systemd, Docker, or both) is open; see DECISIONS, open question 1.
 
 ## 2. Technology stack
 
@@ -19,13 +19,14 @@ Target runtime: **Ubuntu Server**, Linux systemd services, behind Nginx, with Po
 | Document work | Tesseract OCR, Apache Tika | Deferred (see Roadmap, Magic Import) |
 | Calendar | iCalendar, CalDAV | Google and Microsoft: see DECISIONS, open question |
 | Web server | Nginx | Reverse proxy and static hosting |
+| Local LLM | Optional, not selected | Deferred (ADR-007) |
 
 ## 3. Repository layout
 
 PROMPT.md section 12 gives the target layout. Only the parts needed for Phase 1 are created now:
 
 ```
-CLAUDE.md, README.md     root (the only Markdown files allowed here)
+CLAUDE.md, README.md     root Markdown (PROMPT.md is also here, pending open question 5)
 docs/                    all other documentation
 backend/homehub-server/  Spring Boot modular monolith (Phase 2)
 applications/            homehub-web, homehub-display, homehub-admin, homehub-ui-studio (later)
@@ -35,23 +36,30 @@ deployment/              systemd, nginx, scripts (Phase 7, with early drafts in 
 storage/                 photos, documents, backups (runtime data, not committed)
 ```
 
+The `homehub-*` names come from PROMPT.md; see open question 8.
+
 ## 4. Backend module boundaries (proposed)
 
 The backend is split into packages by business capability. Each module owns its tables and exposes services to other modules. Other modules must not query another module's tables directly.
 
 | Module | Responsibility |
 |--------|----------------|
-| `core` | Configuration, logging, error handling, health endpoints, shared utilities |
+| `core` | Configuration, logging, error handling, health endpoints, file storage service, real-time (WebSocket) transport, audit log writing |
 | `auth` | Local accounts, sessions, roles, permissions |
 | `household` | Household and family member profiles, avatars, colours |
-| `calendar` | Events, calendars, recurrence, reminders, conflicts, sync adapters |
+| `calendar` | Events, calendars, recurrence, reminder rules, conflicts, sync adapters |
 | `tasks` | Chores, tasks, rewards ledger, approvals |
 | `planning` | Meals, recipes, shopping lists, pantry |
 | `media` | Photos, albums, screensaver schedules |
 | `importer` | Magic Import pipeline (upload, OCR, extraction, review queue) |
-| `notifications` | Reminders and notification delivery over WebSocket |
+| `notifications` | Scheduling and delivery of reminders and notifications raised by other modules |
+| `home` (name proposed) | Weather, countdowns, announcements, household notes, maintenance reminders |
 | `devices` | Display and kiosk device registration and configuration |
 | `admin` | Backups, system health, audit log views |
+
+School and sports schedules are proposed as calendar events, often created through `importer`.
+
+Proposed dependency rules: every module may depend on `core`; feature modules may depend on `household` and `auth`; `importer` may call the services of modules it creates records in, and none of them may depend on `importer`; no cycles. Foreign keys may reference another module's primary key, but reads and writes go through that module's service.
 
 Each module has an API layer (controllers and DTOs), a service layer (business logic and transactions), and a persistence layer (repositories and entities). Controllers hold no business logic (PROMPT.md section 16).
 
@@ -69,7 +77,7 @@ All apps consume `packages/homehub-ui`. They share the API client, not the UI st
 ## 6. Cross-cutting concerns
 
 - **Security:** local authentication, role-based authorisation, protected admin functions, validated uploads, audit logging. Detailed design is pending (see DECISIONS, open questions on accounts and roles).
-- **Offline:** the display and PWA must keep working when the server or the internet is unavailable. Detailed design is pending.
+- **Offline:** offline operation is required (PROMPT.md section 9), and the system must work without internet access. Behaviour when a client cannot reach the server is open question 7.
 - **External services are optional.** The system must remain useful without Google, Microsoft, or LLM access.
 
 ## 7. Open architecture items
@@ -79,4 +87,5 @@ These are tracked in [DECISIONS.md](DECISIONS.md) and must be settled before Pha
 - Docker versus a plain systemd install (PROMPT.md requires no Docker; the owner has said a container would be ideal).
 - Whether HouseHub's own calendar is the source of truth, synced out to Google Calendar.
 - Account and role model: who has a login, and what each role can do.
-- Offline sync strategy for the display.
+- Offline behaviour and sync strategy (open question 7).
+- Node, PostgreSQL, and Ubuntu Server versions (open question 6).

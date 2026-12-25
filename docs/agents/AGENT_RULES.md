@@ -9,7 +9,7 @@ Condensed from PROMPT.md sections 1, 2, 4, and 15. PROMPT.md remains the full so
 
 ## Models
 - **Haiku 5.5:** default for routine implementation, tests, and documentation.
-- **Sonnet:** advanced engineering (complex logic, sync, security, hard debugging). Not the default.
+- **Sonnet 5.6:** advanced engineering (complex logic, sync, security, hard debugging). Not the default.
 - **Opus 5.6:** architecture, major design, and specialist review only.
 - Escalate in order: Haiku, then Sonnet, then Opus. Record every escalation.
 - Always name the model explicitly when spawning an agent. Never substitute silently.
