@@ -467,7 +467,8 @@ No escalations recorded.
 - **HH-0003** (2026-12-25): Recheck after owner decisions. Outcome: CHANGES REQUIRED (0 critical, 3 major, 7 minor). Fixes applied to PR #1 (dependency rules, status consistency, overrides, sync scope question).
 
 - **HH-0031** (2026-12-25): Wall display pairing build (V3 devices migration, DeviceService, DevicesController, flow test, ADR-025). Model: Haiku 5.5 (routine implementation). Opus review HH-0032 (CHANGES REQUIRED: list needed an admin check, and fixed).
-- **HH-0033** (2026-12-25): Opus recheck of PR 12 (CHANGES REQUIRED: the admin check missed disabled accounts and read other modules' tables). Fixed by routing the check through AuthService.isActiveAdmin with a disabled-account test. Model: Opus (specialist review, CODE_REVIEW_POLICY.md). A second recheck is needed.
+- **HH-0033** (2026-12-25): Opus recheck of PR 12 (CHANGES REQUIRED: the admin check missed disabled accounts and read other modules' tables). Fixed by routing the check through AuthService.isActiveAdmin with a disabled-account test. Model: Opus (specialist review, CODE_REVIEW_POLICY.md).
+- **HH-0034** (2026-12-25): Opus second recheck of PR 12 found that the insertion had detached @Transactional from currentAccount, which breaks every signed-in request. Restored in 21716cb. Model: Opus (specialist review).
 
 ## Model Policy Exceptions
 
