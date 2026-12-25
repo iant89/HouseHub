@@ -18,7 +18,7 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 |-------|-------------|-------------|---------|
 | Haiku 5.5 | 3 (HH-0001, HH-0004 in part, HH-0005) | 0 | 0 |
 | Sonnet 5.6 | 4 (HH-0007, HH-0009, HH-0011, HH-0013) | 0 | 0 |
-| Opus 5.6 | 7 (HH-0002, HH-0003, HH-0006, HH-0008, HH-0010, HH-0012) | 0 | 6 (6 complete; recheck of HH-0013 edits not yet assigned) |
+| Opus 5.6 | 8 (HH-0002, HH-0003, HH-0006, HH-0008, HH-0010, HH-0012, HH-0014) | 0 | 7 (7 complete; result FAIL on HH-0014, fixes outstanding) |
 
 ## Assignment History
 
@@ -216,6 +216,21 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Escalation Reason: None
 - Outcome: Fixes written with named tests (not executed; documentation only). DDL loads on PostgreSQL 16 with a stub. New table sync_abandoned_creates and column sync_calendar_links.stop_requested_at. Google behaviour assumptions listed for the Phase 4 spike. API.md permission matrix and redaction rewritten by the Project Lead (section 6 and 3.7).
 - Review Status: Opus recheck of these edits required before Phase 4 code
+
+### Assignment: HH-0014
+- Date: 2026-12-25
+- Thread: OPUS 5.6: Final Check Of Sync Edits And Simpler Option
+- Agent Role: Opus Code Reviewer
+- Model: Opus 5.6 (subagent, model set to opus)
+- Task: Check the HH-0013 edits (DATABASE 4.2-4.7, CALENDAR 3.3, 3.5, 3.6, API 3.3, 3.4, 3.7, 5, 6); assess simpler first-version rule sets
+- Reason: HH-0012 required the check; coordinator asked for it before Phase 4 planning
+- Files/Modules: as HH-0004, read only
+- Status: COMPLETED (review-only)
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: FAIL. Three must-fix items: abandoned ids dropped too early (CALENDAR 3.3 vs DATABASE 4.3); removed occurrences queued as UPSERT in disable and moves (CALENDAR 3.6); redaction applied to reads but not writes (API 3.3, 3.7). Minor: old id of recreated single events not recorded; silent delete of restored old series; permission matrix gaps for members and calendar management; O-23 wording. Simpler options reported to the owner: series one-way (Option 1), delete plus create for moves (Option 2), master-only sync (Option 3, not advised).
+- Review Status: Fixes not applied in this round (coordinator asked to list unresolved items instead of another round). Opus recheck required after fixes.
 
 ## Escalation History
 
