@@ -16,9 +16,9 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 
 | Model | Assignments | Escalations | Reviews |
 |-------|-------------|-------------|---------|
-| Haiku 5.5 | 1 | 0 | 0 |
+| Haiku 5.5 | 1 (HH-0001, model unverified) | 0 | 0 |
 | Sonnet 5.6 | 0 | 0 | 0 |
-| Opus 5.6 | 2 | 0 | 1 |
+| Opus 5.6 | 3 | 0 | 2 |
 
 ## Assignment History
 
@@ -60,12 +60,12 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Task: Recheck of the Phase 1 documentation after owner decisions ADR-008 to ADR-016 and the move of the master prompt into docs
 - Reason: HH-0002 returned CHANGES REQUIRED; the coordinator asked for a recheck before owner approval
 - Files/Modules: `CLAUDE.md`, `docs/**`
-- Status: STARTED (review-only; no code changes by the reviewer)
+- Status: COMPLETED (review-only; no code changes by the reviewer)
 - Escalated: No
 - Previous Model: None
 - Escalation Reason: None
-- Outcome: Pending
-- Review Status: Pending
+- Outcome: CHANGES REQUIRED (0 critical, 3 major, 7 minor). Fixes applied by the Project Lead on the same PR.
+- Review Status: Findings returned to the Project Lead. Major findings: status-document contradictions, ARCHITECTURE.md out of date with ADR-008/010, unworkable dependency rules.
 
 ## Escalation History
 
@@ -74,6 +74,7 @@ No escalations recorded.
 ## Opus Review History
 
 - **HH-0002** (2026-12-25): Phase 1 documentation. Outcome: CHANGES REQUIRED (1 critical, 6 major). The reviewer's findings were applied to PR #1.
+- **HH-0003** (2026-12-25): Recheck after owner decisions. Outcome: CHANGES REQUIRED (0 critical, 3 major, 7 minor). Fixes applied to PR #1 (dependency rules, status consistency, overrides, sync scope question).
 
 ## Model Policy Exceptions
 

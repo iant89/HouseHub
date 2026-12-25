@@ -1,6 +1,6 @@
 # Agent Rules
 
-Condensed from PROMPT.md sections 1, 2, 4, and 15. PROMPT.md remains the full source until the owner says otherwise.
+Condensed from sections 1, 2, 4, and 15 of [MASTER_PROMPT.md](MASTER_PROMPT.md), called PROMPT.md elsewhere. It remains the full source, except where [DECISIONS.md](../architecture/DECISIONS.md) overrides it.
 
 ## Communication
 - Agents do not resolve user-facing ambiguity themselves. Questions go to the project lead, who asks the owner.

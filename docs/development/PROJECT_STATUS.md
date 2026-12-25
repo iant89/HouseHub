@@ -13,7 +13,7 @@ Phase 1, Discovery and Architecture: **IN PROGRESS**.
 | Area | Status | Notes |
 |------|--------|-------|
 | Repository and documentation structure | IN PROGRESS | Phase 1 docs drafted; awaiting owner review |
-| Architecture (`ARCHITECTURE.md`) | IN PROGRESS | Draft; Opus review HH-0002 returned CHANGES REQUIRED, fixes applied |
+| Architecture (`ARCHITECTURE.md`) | IN PROGRESS | Draft; HH-0002 CHANGES REQUIRED (fixed); HH-0003 CHANGES REQUIRED (fixes applied) |
 | Decisions log (`DECISIONS.md`) | IN PROGRESS | Several open questions |
 | Database design (`DATABASE.md`) | NOT STARTED | Inputs decided (ADR-008, ADR-009, ADR-010) |
 | API specification (`API.md`) | NOT STARTED | Inputs decided (ADR-008, ADR-009, ADR-010) |
@@ -26,7 +26,8 @@ Phase 1, Discovery and Architecture: **IN PROGRESS**.
 
 ## Blocked
 
-- None. Database, API, and deployment design can start once the Phase 1 pull request is approved.
+- Authorization parts of the database and API design: waiting on open question 2 (roles and PIN scope).
+- Phase 2 start: waiting on the remaining Phase 1 deliverables and open question 3 (platform versions). The rest of the design can start once this pull request is approved.
 
 ## Known issues
 

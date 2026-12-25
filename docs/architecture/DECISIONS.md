@@ -58,25 +58,26 @@ Decision log. Each entry records the decision, its source, and alternatives cons
 - **Date:** 2026-12-25
 - **Decision:** When HouseHub and Google Calendar disagree, HouseHub's copy wins.
 - **Source:** Owner, in project thread.
+- **Still open:** whether this applies only when both sides changed since the last sync, and how deletions are handled (open question 4).
 
 ### ADR-011: Docker only
 - **Date:** 2026-12-25
-- **Decision:** Docker is the only supported deployment. There is no separate non-Docker install. This overrides PROMPT.md section 8, which requires installation without Docker.
+- **Decision:** Docker is the only supported deployment. There is no separate non-Docker install. This overrides PROMPT.md section 8, which requires installation without Docker, and replaces the systemd entries in sections 8 and 12.
 - **Source:** Owner, in project thread.
 
 ### ADR-012: Model versions
 - **Date:** 2026-12-25
-- **Decision:** Haiku 5.5, Sonnet 5.6, and Opus 5.6. If one of these is unavailable, use the other version of the same tier and record the change in MODEL_USAGE.md.
+- **Decision:** Haiku 5.5, Sonnet 5.6, and Opus 5.6. If one of these is unavailable, use the other version of the same tier and record the change in MODEL_USAGE.md. Report the substitution in the project conversation (PROMPT.md section 2).
 - **Source:** Owner, in project thread ("Those models are fine").
 
 ### ADR-013: Offline view is read-only
 - **Date:** 2026-12-25
-- **Decision:** When the server cannot be reached, screens show the last synced calendar, read-only.
+- **Decision:** When the server cannot be reached, screens show the last synced calendar, read-only. This narrows "offline operation" in PROMPT.md section 9.
 - **Source:** Owner, in project thread ("Offline: Thanks fine", replying to the proposal).
 
 ### ADR-014: Microsoft 365 later
 - **Date:** 2026-12-25
-- **Decision:** Microsoft 365 is not in the first version. It comes after Google.
+- **Decision:** Microsoft 365 is not in the first version. Timing after Google is not yet decided.
 - **Source:** Owner, in project thread ("no support needed now").
 
 ### ADR-015: Code names use househub-*
@@ -93,6 +94,7 @@ Decision log. Each entry records the decision, its source, and alternatives cons
 
 These need the owner's decision before the related design is written. Nothing here is assumed.
 
-1. **Google sync timing.** Is Google Calendar sync part of the first version, or added after HouseHub's own calendar works?
+1. **Google sync timing.** Is Google Calendar sync part of the first version, or added after HouseHub's own calendar works? Which phases make up the first version?
 2. **Role list details.** Confirm whether the parent PIN covers adding, editing, or both, and what other permissions exist beyond ADR-008.
 3. **Platform versions.** Node, PostgreSQL, and Ubuntu Server versions are not specified. Propose them, or name them.
+4. **Sync conflict scope.** Does "HouseHub wins" (ADR-010) apply only when both sides changed since the last sync? How are deletions handled when one side removes an event?

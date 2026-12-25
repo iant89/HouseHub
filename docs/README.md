@@ -20,4 +20,4 @@ Index of all project documentation. [CLAUDE.md](../CLAUDE.md) is the entry point
 - [CODE_REVIEW_POLICY.md](agents/CODE_REVIEW_POLICY.md): when and how Opus review is required.
 
 ## Planned, not yet written
-These are listed in PROMPT.md but are not created until the features they describe are designed: `architecture/DATABASE.md`, `architecture/API.md`, `ui/*`, `features/*`, `security/*`, `deployment/*`.
+Listed in [MASTER_PROMPT.md](agents/MASTER_PROMPT.md). `architecture/DATABASE.md` and `architecture/API.md` are Phase 1 deliverables, not yet started. The others are created when the features they describe are designed: `ui/*`, `features/*`, `security/*`, `deployment/*`.

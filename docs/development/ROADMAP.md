@@ -5,7 +5,7 @@ Phases follow PROMPT.md section 14. Dates are not set. Each phase starts only af
 ## Phase 1: Discovery and Architecture (current)
 - Repository assessment (done)
 - Architecture draft, module boundaries, decision log (drafted, awaiting review)
-- Database design and API specification (waiting on open decisions)
+- Database design and API specification (not started; authorization parts wait on open question 2)
 - Development roadmap (this document)
 - Module specifications, frontend conventions, UI design foundations, and initial project structure (not started)
 - Owner review of the Phase 1 pull request
@@ -24,7 +24,7 @@ Phases follow PROMPT.md section 14. Dates are not set. Each phase starts only af
 Household management, family profiles, calendar, tasks and chores, rewards, shopping lists, meal planning.
 
 ## Phase 5: Advanced features
-Calendar integrations, Magic Import, photos and screensaver, weather, notifications, countdowns, announcements, device management. Email import, OCR scanning, and the local AI model are deferred until after the first version (ADR-007).
+Calendar integrations (Google timing is open question 1; Microsoft 365 is later, ADR-014), Magic Import, photos and screensaver, weather, notifications, countdowns, announcements, device management. Email import, OCR scanning, and the local AI model are deferred until after the first version (ADR-007).
 
 ## Phase 6: Display experience
 Wall display and kiosk mode, orientation-aware layouts, multi-display, offline behaviour, touchscreen interactions, screensaver, and device-specific configuration.
