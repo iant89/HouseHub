@@ -26,7 +26,8 @@ public class CsrfFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        if (!UNSAFE.contains(request.getMethod()) || !request.getRequestURI().startsWith("/api/v1/")) {
+        // The registration in CsrfConfiguration matches the decoded path, so encoded paths are covered too.
+        if (!UNSAFE.contains(request.getMethod())) {
             chain.doFilter(request, response);
             return;
         }
@@ -35,7 +36,9 @@ public class CsrfFilter extends OncePerRequestFilter {
         if (cookie == null || cookie.isEmpty() || header == null || !constantTimeEquals(cookie, header)) {
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             response.setContentType("application/problem+json");
-            response.getWriter().write("{\"title\":\"CSRF check failed\",\"status\":403,\"code\":\"CSRF_FAILED\"}");
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            response.getWriter().write("{\"title\":\"CSRF check failed\",\"status\":403,\"code\":\"CSRF_FAILED\","
+                    + "\"detail\":\"The X-CSRF-Token header must match the CSRF cookie.\"}");
             return;
         }
         chain.doFilter(request, response);

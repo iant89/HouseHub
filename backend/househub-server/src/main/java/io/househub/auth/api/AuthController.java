@@ -53,6 +53,7 @@ public class AuthController {
         String token = SessionTokens.newToken();
         return ResponseEntity.ok()
                 .header(HttpHeaders.SET_COOKIE, csrfCookie(token).toString())
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
                 .body(new CsrfResponse(token));
     }
 
