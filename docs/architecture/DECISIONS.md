@@ -204,7 +204,8 @@ These need the owner's decision before the related design is written. Nothing he
 - **Local verification:** the backend was run as a jar against PostgreSQL 16.16 (the only PostgreSQL on the build machine). Flyway ran and `GET /api/v1/health` returned `UP`. PostgreSQL 19.0 is the target and must be tested before release.
 
 ### ADR-021: Sign-in foundation (2026-12-25)
-- **Status:** Implemented in the Phase 2 auth PR. Needs Opus review (CODE_REVIEW_POLICY.md) before merge. Values are open (O-7).
+- **Status:** Implemented in the Phase 2 auth PR. Opus review (HH-0025) required fixes, which are applied. Opus recheck (HH-0026): approved with recommendations. Values are open (O-7).
+- **Open review items (minor):** the trigger does not cover a member changed to CHILD; validation errors do not list field names (API.md section 5); malformed JSON errors are not mapped; tests for the races, the `/me` cookie and the trigger are not yet written.
 - **Scope:** `households`, `family_members`, `user_accounts`, `sessions` (V2 migration, DATABASE.md 3.1 and 3.2). `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`. Adult accounts only.
 - **Passwords:** Argon2id through `spring-security-crypto` with Bouncy Castle (1.87). Unknown usernames also run a hash check, so timing does not reveal them.
 - **Sessions:** random 32-byte token in an `HttpOnly`, `SameSite=Strict` cookie named `househub_session`. Only the SHA-256 hash is stored. Sliding idle expiry of 14 days (O-7 recommendation).

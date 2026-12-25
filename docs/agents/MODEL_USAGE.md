@@ -364,8 +364,38 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Escalated: No
 - Previous Model: None
 - Escalation Reason: None
-- Outcome: Opus review: pending (see the review entry below)
-- Review Status: Pending
+- Outcome: Opus review (HH-0025): CHANGES REQUIRED (1 critical, 6 major). All fixed in the second commit.
+- Review Status: Recheck (HH-0026): APPROVED WITH RECOMMENDATIONS. Minor items open: CHILD kind change not covered by the trigger, validation error field names, malformed JSON log, missing tests for races and cookie.
+
+### Assignment: HH-0025
+- Date: 2026-12-25
+- Thread: OPUS 5.6: Review Sign-in Foundation
+- Agent Role: Opus Code Reviewer
+- Model: Opus 5.6 (subagent, model set to opus)
+- Task: Mandatory review of the sign-in foundation (auth, schema, sessions)
+- Reason: CODE_REVIEW_POLICY.md: authentication and schema changes
+- Files/Modules: `backend/househub-server/src/main/java/io/househub/auth/`, `database/migrations/V2__household_and_auth.sql`; read only
+- Status: COMPLETED
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: CHANGES REQUIRED (1 critical: duplicate config key stops startup; 6 major: login and logout races, rejected-value logging, anonymous /me and error format, adult-only rule, sliding cookie).
+- Review Status: Fixes applied
+
+### Assignment: HH-0026
+- Date: 2026-12-25
+- Thread: OPUS 5.6: Recheck Sign-in Fixes
+- Agent Role: Opus Code Reviewer
+- Model: Opus 5.6 (subagent, model set to opus)
+- Task: Recheck of the HH-0025 fixes
+- Reason: Required after CHANGES REQUIRED
+- Files/Modules: same as HH-0025; read only
+- Status: COMPLETED
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: APPROVED WITH RECOMMENDATIONS. All seven items fixed; no new critical or major findings.
+- Review Status: Closed. Minor items listed in ADR-021 and the PR.
 
 ## Escalation History
 
