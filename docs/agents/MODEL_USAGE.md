@@ -270,12 +270,12 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Task: Review of the simplified sync rules and permission matrix after HH-0016
 - Reason: CODE_REVIEW_POLICY.md requires Opus review of sync and schema design; coordinator asked for one final check
 - Files/Modules: as HH-0016 plus API.md 3.3, 3.4, 3.7, 5, 6; read only
-- Status: STARTED
+- Status: COMPLETED (review-only)
 - Escalated: No
 - Previous Model: None
 - Escalation Reason: None
-- Outcome: Pending
-- Review Status: Pending
+- Outcome: CHANGES REQUIRED (2 critical: a child can delete events from a display with no PIN; Google edits to unlinked occurrences of HouseHub series are lost without a record. 7 major: outbox generation, etag shortcut for restores, adopted creates, origin changes, hidden-detail leaks, Busy form cannot carry deletions, 10-minute rule not specified). Leftover references to moves and enable/disable remain in several documents.
+- Review Status: Fixes not applied in this round (coordinator asked to list unresolved items instead of another round). Owner answers needed: O-39, O-41, O-43, and whether moves between calendars stay.
 
 ## Escalation History
 
