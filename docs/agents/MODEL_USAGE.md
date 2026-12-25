@@ -18,7 +18,7 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 |-------|-------------|-------------|---------|
 | Haiku 5.5 | 3 (HH-0001, HH-0004 in part, HH-0005) | 0 | 0 |
 | Sonnet 5.6 | 3 (HH-0007, HH-0009, HH-0011) | 0 | 0 |
-| Opus 5.6 | 6 (HH-0002, HH-0003, HH-0006, HH-0008, HH-0010) | 0 | 5 (4 complete, 1 pending) |
+| Opus 5.6 | 7 (HH-0002, HH-0003, HH-0006, HH-0008, HH-0010, HH-0012) | 0 | 6 (5 complete, 1 pending) |
 
 ## Assignment History
 
@@ -186,6 +186,21 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Escalation Reason: None
 - Outcome: Fixes written with a test list; the tests are not yet executed (documentation only). DDL unchanged; loads on PostgreSQL 16 with a stub. One known edge recorded for the next review: a create request that times out, then a local delete, then a late create on Google can bring the deleted event back under the restore rule. Also: API.md section 5 still needs 409 MOVE_PENDING_DELETE (applied by the Project Lead).
 - Review Status: Final Opus recheck pending (required before Phase 4)
+
+### Assignment: HH-0012
+- Date: 2026-12-25
+- Thread: OPUS 5.6: Final Review Of Sync Rules (PR 2)
+- Agent Role: Opus Code Reviewer
+- Model: Opus 5.6 (subagent, model set to opus)
+- Task: Final review of DATABASE.md, CALENDAR.md, API.md sync parts and the permission matrix, after HH-0011
+- Reason: CODE_REVIEW_POLICY.md requires Opus review of sync and schema design; coordinator asked for it before Phase 4 planning
+- Files/Modules: as HH-0004, read only
+- Status: STARTED
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Pending
+- Review Status: Pending
 
 ## Escalation History
 
