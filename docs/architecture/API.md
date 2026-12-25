@@ -27,6 +27,8 @@ This document specifies the REST and real-time interface between HouseHub's appl
 | Child | No login. Acts through a display device, with that device's rights. The server cannot verify which person is at the device, so every member action taken from a display is recorded as *claimed*, not verified. |
 | Integration callbacks | Provider OAuth redirect to `/api/v1/sync/providers/google/callback` only. The `state` is single use, expires per O-24, and carries a PKCE verifier. The flow is bound to the browser that started it: `connect` sets a short-lived cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path` limited to the callback path, lifetime per O-24), and the callback requires it to match the state row. The callback also checks again that the account is still enabled. `connect` must therefore be called on the same host as the redirect address. |
 
+A sign-in made from a paired display sends the display's device token. The server then sets `device_id` and `adult_rights_until` on the session to sign-in plus 10 minutes (O-34). The window is fixed and not extended by activity. After it, the session has display rights only, including "Busy" redaction, and clients must drop cached full copies of hidden events. On an adult's own device both fields stay empty. A display sign-in without the device token cannot be detected as one.
+
 Login attempts are rate limited per account and per client address. After repeated failures the account locks for a short period (O-7).
 
 ## 3. Core endpoints
@@ -58,7 +60,7 @@ Login attempts are rate limited per account and per client address. After repeat
 | DELETE | `/household/display-pin` | adult | Remove the PIN. |
 | POST | `/devices/{id}/pin-unlock` | device | Body `{ "pin": "1234" }`. Returns `{ "expiresAt": ... }` on success. `{id}` must be the calling device, otherwise 404. Rate limited, with lockout after repeated failures. |
 
-PIN gating: when a request comes from a display device, adding or editing events, tasks and members requires an unexpired unlock for that device. Checking off a chore or task completion does not. If no PIN is set, no unlock is needed. Changing or removing the PIN expires all existing unlocks. Adult accounts on any device are not asked for the PIN.
+PIN gating: when a request comes from a display device, adding or editing events and tasks, and adding, editing or deleting members, requires an unexpired unlock for that device. Adding, editing or deleting events is for parents only (O-32), so a display with no unlock cannot do it. Checking off a chore or task completion does not need the PIN. If no PIN is set, no unlock is needed for tasks. Changing or removing the PIN expires all existing unlocks. Adult accounts on any device are not asked for the PIN.
 
 ### 3.3 Calendar
 
@@ -70,9 +72,9 @@ PIN gating: when a request comes from a display device, adding or editing events
 | DELETE | `/calendars/{id}` | adult | Delete a local calendar with no events. A Google calendar is removed with the keep-or-remove choice in 3.4 and never sends provider deletes. |
 | GET | `/calendar/events?from=&to=&calendarId=` | any | Expanded occurrences in the window, with removed occurrences suppressed (an occurrence marked `CANCELLED` but not removed is still returned). Each item has `eventId`, `occurrenceStart`, `isException`. Window max 62 days. |
 | GET | `/calendar/events/{id}` | any | One event (master or exception). |
-| POST | `/calendar/events` | any, PIN if device | Create an event. Rejected (403, `CALENDAR_READ_ONLY`) in a read-only calendar. |
-| PATCH | `/calendar/events/{id}` | any, PIN if device | Edit. Rejected (403, `CALENDAR_READ_ONLY`) for read-only calendars and events. `If-Match` required. For recurring events the body includes `scope` (`THIS`, `THIS_AND_FOLLOWING`, `ALL`) and `occurrenceStart` (instant or date) identifying the occurrence. When no exception row exists yet, `If-Match` is checked against the master. |
-| DELETE | `/calendar/events/{id}?scope=&occurrenceStart=` | any, PIN if device | Tombstone an event, or remove one occurrence (kept as a removed-occurrence exception, DATABASE.md), per scope. Rejected (403, `CALENDAR_READ_ONLY`) for read-only calendars and events. `If-Match` required. |
+| POST | `/calendar/events` | adult session, or display with PIN unlocked | Create an event. Rejected (403, `CALENDAR_READ_ONLY`) in a read-only calendar. |
+| PATCH | `/calendar/events/{id}` | adult session, or display with PIN unlocked | Edit. Rejected (403, `CALENDAR_READ_ONLY`) for read-only calendars and events. `If-Match` required. For recurring events the body includes `scope` (`THIS`, `THIS_AND_FOLLOWING`, `ALL`) and `occurrenceStart` (instant or date) identifying the occurrence. When no exception row exists yet, `If-Match` is checked against the master. |
+| DELETE | `/calendar/events/{id}?scope=&occurrenceStart=` | adult session, or display with PIN unlocked | Tombstone an event, or remove one occurrence (kept as a removed-occurrence exception, DATABASE.md), per scope. Rejected (403, `CALENDAR_READ_ONLY`) for read-only calendars and events. `If-Match` required. |
 | POST | `/calendar/events/{id}/completion` | any | Mark completed (`completedAt`) or clear it. Takes `occurrenceStart` for recurring events. Completion is HouseHub-only in v1 (O-19). |
 | GET | `/calendar/changes?since=<cursor>&limit=` | any | Delta for offline catch-up. Returns changed events, removed occurrences, calendars, and tombstones, plus `nextSince` and `hasMore`. Cursor rules are below. Clients page until `hasMore` is false, then store `nextSince`. Below the purge floor the response is `409 RESYNC_REQUIRED`, and the client calls `/calendar/snapshot`. Used to refresh the read-only snapshot (ADR-013). |
 | GET | `/calendar/snapshot` | any | Full snapshot for a fresh client, with `latestRevision` (the counter value read in the same transaction). |
@@ -105,7 +107,7 @@ Response `200` returns the event with its new `ETag` and `revision`.
 |--------|------|------|---------|
 | POST | `/sync/providers/google/connect` | adult | Start OAuth. Returns the provider consent URL. |
 | GET | `/sync/providers/google/callback` | provider redirect | Completes OAuth, stores encrypted tokens, lists the account's calendars. |
-| GET | `/sync/accounts` | adult | Connected accounts, status (ACTIVE, NEEDS_REAUTH, PAUSED, DISABLED), and last sync. No credentials. |
+| GET | `/sync/accounts` | adult | Connected accounts, status (ACTIVE, NEEDS_REAUTH), and last sync. No credentials. |
 | DELETE | `/sync/accounts/{id}?choice=KEEP_LOCAL\|REMOVE` | adult | Disconnect. The `choice` parameter is required, never defaulted. Neither choice sends deletes to the provider (CALENDAR.md 3.6). |
 | GET | `/sync/accounts/{id}/calendars` | adult | Provider calendars the account can write to, for choosing the house calendar. |
 | PUT | `/sync/accounts/{id}/calendar` | adult | Choose the one house calendar to sync (write access required). Choosing it starts a full sync. Changing it later is not allowed in v1. |
@@ -151,7 +153,7 @@ All read endpoints (`/calendar/events`, `/calendar/events/{id}`, `/calendar/chan
 - An event with `details_hidden` false is returned in full to every caller.
 - Every other caller receives a `details_hidden` event as "Busy": no title, description, location, participants or external attendees, and no provider links.
 - Adult sessions always receive full details. If an event's `details_hidden` changes after a display has cached it, the next `/calendar/changes` item is the form the display may see, and clients must replace the cached copy.
-- The "Busy" form is an allow list: `eventId`, `calendarId`, timing and `status`. Nothing else is returned, so new fields are hidden by default.
+- The "Busy" form is an allow list: `eventId`, `calendarId`, timing, `status`, `revision`, `deleted` (boolean), `occurrenceRemoved`, `occurrenceStart` and `isException`. Nothing else is returned, so new fields are hidden by default. The deletion fields let a display remove an event it still shows.
 - Write responses (`POST`, `PATCH`, `DELETE`, completion) use the same rule.
 
 ## 4. Real-time (WebSocket)
@@ -174,7 +176,7 @@ Protocol choice (raw JSON envelopes vs STOMP) is a Phase 2 decision with a recom
 | 401 | No or expired session or device token. |
 | 403 | Authenticated but not allowed (`READ_ONLY_SERIES`: an edit, delete or completion of a series created in Google; for example a child approving a redemption, a PIN is required and not unlocked, or an event write to a read-only calendar). Body `code` says which: `PIN_REQUIRED`, `ADULT_REQUIRED`, `CALENDAR_READ_ONLY`. |
 | 404 | Not found. Also used for resources the caller may not see, so existence is not leaked. |
-| 409 | Business conflict. Retryable cases: `RESYNC_REQUIRED` (client must resync), `SYNC_RUN_ACTIVE` (disconnect or disable is waiting for a sync run to stop; retry in a minute). |
+| 409 | Business conflict. Retryable cases: `RESYNC_REQUIRED` (client must resync), `SYNC_RUN_ACTIVE` (disconnect is waiting for a sync run to stop; retry in a minute). |
 | 412 | `If-Match` does not match. Body includes the current `ETag`. |
 | 423 | Account or PIN temporarily locked. `Retry-After` is set. |
 | 429 | Rate limited. |
@@ -201,7 +203,8 @@ A child has no credential of their own. A child at a display has the **display's
 | View calendar, tasks, lists, notes, photos | yes | yes | yes | yes |
 | Add or edit events (parents only, O-32) | yes | no (children do not add events) | no | yes, by a parent who holds the PIN |
 | Add or edit tasks | yes | yes | no | yes |
-| Delete events and tasks | yes | yes | no | yes |
+| Delete events | yes | no | no | yes, by a parent who holds the PIN |
+| Delete tasks | yes | yes | no | yes |
 | Add, edit or delete members (adult only, O-32) | yes (admin) | no | no | no |
 | Create, edit or delete calendars; edit household name and time zone | yes (admin) | no | no | no |
 | Complete an event (completion is HouseHub-only, O-19) | yes | yes | yes | yes |
@@ -211,7 +214,7 @@ A child has no credential of their own. A child at a display has the **display's
 | Approve a task completion that needs approval (proposal) | yes | no | no | no |
 | Shopping, pantry, meal plan, recipe edits | yes | yes | yes | yes |
 | Upload or delete files and photos | yes | yes, upload only | no | yes |
-| Connect, disconnect or disable sync; retry failures | yes (admin, O-1) | no | no | no |
+| Connect or disconnect sync; retry failures | yes (admin, O-1) | no | no | no |
 | Manage devices, pairing and the PIN | yes (admin, O-1) | no | no | no |
 | Set or remove the PIN | yes, with current password (both set and remove, O-7) | no | no | no |
 | Backups, audit log | yes (admin, O-1) | no | no | no |

@@ -1,6 +1,6 @@
 # HouseHub Database Design
 
-*Status: Draft for review (Phase 1). The sync sections went through three Opus reviews; the last fixes, including those for the final review, have not been independently rechecked. An Opus recheck is required before Phase 4 implementation starts (MODEL_USAGE.md HH-0010 and the next entry). Open items are in [DECISIONS.md](DECISIONS.md), section "Open questions".*
+*Status: Draft for review (Phase 1). The sync sections went through several Opus reviews. The changes made for the last one (HH-0017) have not been rechecked, and an Opus recheck is required before Phase 4 implementation starts. Open items are in [DECISIONS.md](DECISIONS.md), section "Open questions".*
 
 This document defines the PostgreSQL schema for HouseHub's first version. Calendar and Google sync are specified in full because they carry the most risk. Other modules are specified at table level and are refined when their phase starts.
 
@@ -14,7 +14,7 @@ Inputs: ADR-001 (modular monolith), ADR-008 (accounts), ADR-009 and ADR-010 (two
 | Naming | `snake_case`, plural table names, `id` as primary key, `<entity>_id` for foreign keys. |
 | Time | `timestamptz` in UTC for every instant. Timed events also store their IANA zone (`start_tz`). All-day events store a `date`. |
 | Enumerations | `text` with a `CHECK` constraint, not PostgreSQL `ENUM` types. Adding a value is then a simple migration. |
-| Foreign keys | Explicit on references that follow the module dependency direction (MODULES.md). Deletes use `RESTRICT` by default; `CASCADE` only for owned child rows (for example, participants of an event). Exception: `core` depends on nothing, so ids held in `core` tables (`household_id`, account, device and entity ids) are plain `uuid` columns with no foreign key (section 3.4). |
+| Foreign keys | Explicit on references that follow the module dependency direction (MODULES.md). Deletes use `RESTRICT` by default; `CASCADE` only for owned child rows (for example, participants of an event). Exception: `core` depends on nothing, so ids held in `core` tables (`household_id`, account, device and entity ids) are plain `uuid` columns with no foreign key (section 3.4). `sessions.device_id` is also plain, because `auth` does not depend on `devices` (section 3.2). |
 | Indexes | On every foreign key (a unique constraint that leads with the column counts) and every query path named in API.md. |
 | Concurrency | `version integer` (optimistic locking, `If-Match` in the API) on user-edited rows. Calendar rows also carry `revision bigint` for change delivery, and events carry `sync_revision` for sync (section 4.2). |
 | Soft delete | Calendar events and sync-relevant rows use a tombstone (`deleted_at`). Other rows are hard-deleted and recorded in `audit_log`. |
@@ -98,12 +98,17 @@ CREATE TABLE sessions (
   last_seen_at timestamptz NOT NULL DEFAULT now(),
   expires_at   timestamptz NOT NULL,
   revoked_at   timestamptz,
-  user_agent   text
+  user_agent   text,
+  device_id    uuid,                               -- display the sign-in was made on; no FK (auth does not depend on devices)
+  adult_rights_until timestamptz,                  -- adult rights on that display end here
+  CHECK ((device_id IS NULL) = (adult_rights_until IS NULL))
 );
 CREATE INDEX sessions_account_idx ON sessions (account_id) WHERE revoked_at IS NULL;
 ```
 
 Note: "adults only have accounts" is enforced by the auth service. A deferred constraint trigger that checks `family_members.kind = 'ADULT'` is planned for the same migration. Session lifetime is an open choice (O-7).
+
+Adult sessions on a wall display (O-34, answered): a sign-in made on a paired display stores that device in `device_id` and sets `adult_rights_until` to 10 minutes after sign-in (length: O-7). The time is not extended by activity. After it, the session has the display's rights only, including the "Busy" form of hidden events, until the adult signs in again. A sign-in on an adult's own device leaves both columns NULL.
 
 ### 3.3 Devices and the wall display PIN (`devices`)
 
@@ -257,7 +262,7 @@ CREATE TABLE calendar_events (
   location           text CHECK (length(location) <= 1024),
   category           text,
   details_hidden     boolean NOT NULL DEFAULT false,  -- "Busy" to callers who are not adult sessions
-  origin             text CHECK (origin IN ('HOUSEHOLD', 'GOOGLE')),  -- where created; NULL on exceptions
+  origin             text CHECK (origin IN ('HOUSEHOLD', 'GOOGLE')),  -- see "Origin" below; NULL on exceptions
   status             text NOT NULL DEFAULT 'CONFIRMED'
                        CHECK (status IN ('CONFIRMED', 'TENTATIVE', 'CANCELLED')),
   read_only          boolean NOT NULL DEFAULT false,  -- special provider event types (O-21)
@@ -300,7 +305,7 @@ CREATE TABLE calendar_events (
   CONSTRAINT calendar_events_occurrence_key
     UNIQUE NULLS NOT DISTINCT (calendar_id, ical_uid, original_start, original_start_date),
   CONSTRAINT calendar_events_id_calendar_key UNIQUE (id, calendar_id),
-  -- an exception is always in its master's calendar; deferred so a series can change local calendar
+  -- an exception is always in its master's calendar; checked at commit
   CONSTRAINT calendar_events_master_fk
     FOREIGN KEY (series_master_id, calendar_id) REFERENCES calendar_events (id, calendar_id)
     ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED
@@ -318,11 +323,18 @@ CREATE INDEX calendar_events_updated_by_idx ON calendar_events (updated_by_membe
 Notes on the calendar model:
 
 - **Recurrence.** A series is one master row with `recurrence_lines`, the complete set of `RRULE`, `EXRULE`, `RDATE` and `EXDATE` lines as text. Each edited or removed occurrence is one exception row that points at the master through `series_master_id`, with `original_start` (or `original_start_date`, matching the master's form) identifying the occurrence it replaces. Occurrences are expanded in the service for a requested window and are not stored.
-- **Removed occurrences.** Removing one occurrence writes an exception row with `status = 'CANCELLED'`, `occurrence_removed = true` and `deleted_at` NULL. Expansion suppresses it. It is durable and is purged only together with its master; otherwise the occurrence would come back. A user can also mark one occurrence `CANCELLED` without removing it (`occurrence_removed = false`); it still shows.
-- **Origin.** `origin` records where an event or series was created. It decides the sync direction of a series (section 4.1); exceptions inherit it from their master. When a single event becomes a series, `origin` is set to the side that added the repeat. Disconnecting with "keep" sets it to `HOUSEHOLD` (CALENDAR.md section 3.6). A series with `origin = 'GOOGLE'` is read-only in HouseHub.
-- **Hidden details.** `details_hidden` is set by the event's creator. When it is true, callers that are not adult sessions get the "Busy" form (CALENDAR.md section 2). An occurrence is hidden if its own row or its master has the flag. It does not affect what is pushed to Google.
+- **Removed occurrences.** Removing one occurrence writes an exception row with `status = 'CANCELLED'`, `occurrence_removed = true` and `deleted_at` NULL. Expansion suppresses it. It is durable and, while the series repeats, is purged only together with its master; otherwise the occurrence would come back. A user can also mark one occurrence `CANCELLED` without removing it (`occurrence_removed = false`); it still shows. When a series stops repeating, all its exceptions, removed occurrences included, are tombstoned (CALENDAR.md section 3.5).
+- **Origin.** `origin` decides the sync direction of a series (section 4.1). Exceptions have none and follow their master. It is set when the row is created: `HOUSEHOLD` for an event created in HouseHub (including the new master of a HouseHub split), `GOOGLE` for one imported from Google. After that it changes in only two cases:
+  1. HouseHub adds a repeat to a `GOOGLE` single event, which becomes `HOUSEHOLD`.
+  2. Disconnecting with "keep" sets every series to `HOUSEHOLD` (CALENDAR.md section 3.6).
+
+  A repeat added in Google does not change it. A `HOUSEHOLD` event keeps `HOUSEHOLD`: the repeat is applied once, and the series is then pushed only. A series with `origin = 'GOOGLE'` is read-only in HouseHub, except for `details_hidden`.
+- **Hidden details.** `details_hidden` is set by the event's creator. An adult may also change it on a Google-created series; that change stays in HouseHub and nothing is written to Google. When it is true, callers without adult rights get the "Busy" form (CALENDAR.md section 2). An occurrence is hidden if its own row or its master has the flag. It does not affect what is pushed to Google.
+  - Changing it on a master bumps `revision` on every exception of the series in the same transaction, so that each one is sent again in the delta.
+  - A split made in HouseHub copies every HouseHub-only field to the new master, `details_hidden` included.
+  - When "This and following" done in Google splits a hidden series, the imported new series takes `details_hidden` from the old one (CALENDAR.md section 3.5).
 - **Uniqueness.** `calendar_events_occurrence_key` allows one master or single event per `ical_uid` in a calendar, and one exception per occurrence. A new exception for an occurrence that already has a tombstoned row revives that row. A provider item that returns under a new id with the same `ical_uid` also reuses its tombstoned row (CALENDAR.md section 3.3).
-- **Same calendar.** `calendar_events_master_fk` keeps every exception in its master's calendar. Moving a series between local calendars changes `calendar_id` on the master and all its exceptions in one transaction. Moving an event into or out of the house calendar instead creates a new row and tombstones the old one (CALENDAR.md section 3.6).
+- **Same calendar.** `calendar_events_master_fk` keeps every exception in its master's calendar. An event's `calendar_id` never changes in version one; a request to change it is rejected.
 - **Time zones.** Timed events store UTC instants plus their zones (`start_tz`, `end_tz`) so recurrences keep local wall-clock time across daylight saving changes. O-8 asks whether one household zone is enough.
 - **Text limits.** The column limits are wider than the limits for text typed in HouseHub, so that provider text fits. A provider value that still does not fit is quarantined (section 4.4). It is never truncated.
 - **Calendar deletion.** A calendar is a tombstone while any event or sync link refers to it. The house calendar (`source = 'GOOGLE'`) cannot be deleted while linked; disconnecting is the only way to remove the link ([features/CALENDAR.md](../features/CALENDAR.md) section 3.6).
@@ -351,7 +363,7 @@ CREATE TABLE sync_accounts (
   credentials_encrypted bytea NOT NULL,           -- OAuth tokens, AES-256-GCM (nonce stored with the ciphertext)
   credentials_key_id    text NOT NULL,            -- which key version encrypted the blob
   status                text NOT NULL DEFAULT 'ACTIVE'
-                          CHECK (status IN ('ACTIVE', 'NEEDS_REAUTH', 'PAUSED', 'DISABLED')),
+                          CHECK (status IN ('ACTIVE', 'NEEDS_REAUTH')),  -- NEEDS_REAUTH: credentials expired or revoked
   created_at            timestamptz NOT NULL DEFAULT now(),
   updated_at            timestamptz NOT NULL DEFAULT now(),
   version               integer NOT NULL DEFAULT 0,
@@ -416,6 +428,7 @@ To apply these rules, each synced event remembers **what both sides looked like 
 - `calendars.revision` and `calendar_events.revision` record the last change of any kind. They order WebSocket notices and offline delta requests.
 - `calendar_events.sync_revision` takes the same new number, but only when a synced field changes (CALENDAR.md section 3.2), or the event is deleted or restored. A change to a HouseHub-only field (completion, category, participants, reminders, `details_hidden`) does not touch it.
 - A local change is detected by `calendar_events.sync_revision > sync_event_links.base_revision`.
+- Every change of `revision` reaches displays through the delta, also for hidden events. The "Busy" form therefore carries `revision`, `deleted`, `occurrenceRemoved`, `occurrenceStart` and `isException` (CALENDAR.md section 2); without them a display could not drop a deleted or removed event that it has cached.
 - Every write, including applying a remote change, also increments `version`.
 - Lock order, to avoid deadlocks: the calendar link advisory lock (held by a sync run and by disconnect, CALENDAR.md section 3.3), then the `sync_calendar_links` row, then `calendar_events` rows in ascending id, then the counter row. A transaction that writes an outbox or event link row locks the link row first (`FOR KEY SHARE` is enough, also for user edits); a transaction that removes the link locks its row `FOR UPDATE`.
 
@@ -488,6 +501,7 @@ CREATE TABLE sync_outbox (
   event_id         uuid NOT NULL UNIQUE REFERENCES calendar_events(id) ON DELETE CASCADE,  -- one per event; newest wins
   operation        text NOT NULL CHECK (operation IN ('UPSERT', 'DELETE')),
   state            text NOT NULL DEFAULT 'PENDING' CHECK (state IN ('PENDING', 'FAILED')),
+  generation       bigint NOT NULL DEFAULT 1,     -- incremented by every enqueue
   enqueued_at      timestamptz NOT NULL DEFAULT now(),
   attempts         integer NOT NULL DEFAULT 0,
   next_attempt_at  timestamptz NOT NULL DEFAULT now(),
@@ -524,9 +538,9 @@ CREATE TABLE sync_conflicts (
 CREATE INDEX sync_conflicts_event_idx ON sync_conflicts (event_id);
 ```
 
-- `sync_outbox` is the transactional outbox of local changes waiting to be pushed. It is written in the same transaction as the local change, so no change is lost on a crash. There is one row per event, and a later change replaces its operation. A retryable failure backs off (`next_attempt_at`). A non-retryable one sets `state = 'FAILED'`, is shown to an adult, and returns to `PENDING` when the event is edited again or an adult asks for a retry.
+- `sync_outbox` is the transactional outbox of local changes waiting to be pushed. It is written in the same transaction as the local change, so no change is lost on a crash. There is one row per event. Every enqueue on an existing row (a new change, or a retry asked for by an edit or an adult) replaces its operation, sets it back to `PENDING` and due, and increments `generation`. A sender reads the row's `id` and `generation` with the payload. When the call returns, it deletes the row, or sets a backoff or `FAILED`, only if both are still the same; otherwise the row is left as it is for the next push. The link snapshots are recorded either way. A retryable failure backs off (`next_attempt_at`). A non-retryable one sets `state = 'FAILED'`, is shown to an adult, and returns to `PENDING` when the event is edited again or an adult asks for a retry.
 - `sync_quarantine` lets the sync cursor advance past a change that cannot be applied without losing it. Each run retries the due rows and deletes a row once it applies.
-- `sync_conflicts` records each time HouseHub's copy overrode Google's, so the owner can see what was overridden. It is kept for the retention period in O-9, and is removed earlier if the calendar link is removed.
+- `sync_conflicts` records each time HouseHub's copy overrode Google's, so the owner can see what was overridden. For an occurrence with no HouseHub exception, the row is on the series master: `local_revision` is the master's `sync_revision`, `remote_etag` is the instance's etag, and `summary` holds that etag and the occurrence's original start. It is kept for the retention period in O-9, and is removed earlier if the calendar link is removed.
 
 ### 4.5 Tombstones and purge
 
@@ -535,7 +549,7 @@ CREATE INDEX sync_conflicts_event_idx ON sync_conflicts (event_id);
 - A tombstone has **nothing left to push** when it has no outbox row, and its link, if it has one, has `remote_deleted_at` set.
 - The purge job removes an event and its link row only when the tombstone is older than the retention period (O-9) and has nothing left to push.
 - Every transaction that hard-deletes an event or calendar row raises `calendar_revision_counters.purge_floor` in that transaction to at least the highest `revision` among the rows it removes. A delta request from below the floor gets `RESYNC_REQUIRED` (API.md section 3.3), because the client may never have seen a removed tombstone.
-- A series is purged as a whole: exceptions first, then the master. A removed occurrence (`occurrence_removed`) is never purged while its master exists.
+- A series is purged as a whole: exceptions first, then the master. A removed occurrence (`occurrence_removed`) is never purged while its series repeats; only one tombstoned because the series stopped repeating (section 3.5) is purged like any other tombstone.
 - For the implementer: a delta or snapshot read takes `purge_floor`, the counter value and the rows from one `REPEATABLE READ` transaction. Otherwise a purge that commits between those reads could remove a tombstone the client has not seen without triggering `RESYNC_REQUIRED`.
 
 ### 4.6 Sync outcomes by case
@@ -547,6 +561,8 @@ A side is **deleted** when:
 - on the provider, the event is not found (404 or 410) or is cancelled.
 
 The sides are **equal** when both are deleted, or both are live with the same normalised synced fields. Then only the snapshots advance and no conflict is recorded. This covers a crash after a successful write. A deleted local side and a live provider copy are never equal, even if their synced fields match. The check against `sync_abandoned_creates` comes before every case below.
+
+**Order of tests** (single events, series masters and exceptions). Restores and deletions are checked first. An unchanged etag means "nothing to do" only when the local side is live (not deleted, as defined above) and the link has no `remote_deleted_at`.
 
 **Single events** (two-way). The remote restore test comes before the etag no-op, the equality test and the adoption of a pending create: if the link has `remote_deleted_at` set and `getEvent` confirms that the provider copy is live now, the provider restored the event after its deletion was complete, no matter which side had deleted it.
 
@@ -574,9 +590,12 @@ A remote restore of an event that is deleted in HouseHub, or has no local change
 | live, edited occurrence | that instance cancelled | restore the instance, record `REMOTE_RECREATED` |
 | deleted or occurrence removed | live, or live again | `DELETE`, record `HOUSEHOLD_DELETE_WON` if the etag had changed and the synced fields differ |
 | deleted or occurrence removed | deleted | set `remote_deleted_at` |
-| no exception row for the occurrence | that instance edited or cancelled | ignored (CALENDAR.md section 3.5) |
+| live, no exception row for the occurrence | that instance edited (differs from what the series gives) | record `HOUSEHOLD_EDIT_WON` on the master and restore HouseHub's version with the series push (CALENDAR.md section 3.5) |
+| live, no exception row for the occurrence | that instance cancelled | record `REMOTE_RECREATED` on the master and restore the instance in the same way |
 
 **Series created in Google** (pull only). HouseHub cannot have a local change, so every Google change, deletion, cancelled instance and restore is applied, and no conflict is recorded. A cancelled instance becomes a removed occurrence. A deleted master tombstones the master and its exceptions. A restore is applied only after `getEvent` confirms that the copy is live, the master before its exceptions.
+
+A pending create that is adopted and found live on both sides with different content records `HOUSEHOLD_EDIT_WON` (CALENDAR.md section 3.3).
 
 After each operation the snapshots are set as in section 4.3.
 
@@ -593,7 +612,7 @@ After each operation the snapshots are set as in section 4.3.
 
 ## 5. Offline support (ADR-013)
 
-The server does not store offline copies. The client keeps the last calendar snapshot it received and shows it read-only when the server cannot be reached. The delta endpoint (API.md) returns events with `revision > n`, so a reconnecting client catches up without a full reload. Tombstones are included in the delta until purge, so clients remove deleted events. Removed occurrences are included as exception rows, so clients suppress them.
+The server does not store offline copies. The client keeps the last calendar snapshot it received and shows it read-only when the server cannot be reached. The delta endpoint (API.md) returns events with `revision > n`, so a reconnecting client catches up without a full reload. Tombstones are included in the delta until purge, so clients remove deleted events. Removed occurrences are included as exception rows, so clients suppress them. Hidden events carry the same deletion and removal markers in their "Busy" form (section 4.2).
 
 ## 6. Authorisation (blocked on O-1)
 
@@ -605,4 +624,5 @@ No grants for household roles are designed yet. The only database grant fixed so
 - Migration tests run against an empty database and a database with seed data (Phase 2).
 - Constraint tests cover: timing check (including zero length), recurrence exception rules, the `NULLS NOT DISTINCT` keys, pending-link nullability, outbox uniqueness, single use of pairing codes and OAuth states, and that `audit_log` rejects UPDATE and DELETE from the application role.
 - Sync tests cover every row of the table in section 4.6, plus the invariants in 4.7 (Phase 4 gate).
-- Constraint tests also cover the `sync_abandoned_creates` primary key, cascade and `event_id` set-null, and `calendar_events_master_fk`: an exception in another calendar is rejected, and a whole series can change calendar in one transaction in local calendars.
+- Constraint tests also cover the `sync_abandoned_creates` primary key, cascade and `event_id` set-null, and `calendar_events_master_fk`: an exception in another calendar is rejected.
+- Constraint tests also cover the `sessions` check that `device_id` and `adult_rights_until` are set together.

@@ -35,7 +35,7 @@ Each module exposes a service interface to other modules and owns its tables (DA
 
 ### calendar
 - Owns: `calendars`, `calendar_revision_counters`, `calendar_events`, `calendar_event_participants`, and all `sync_*` tables (including `sync_oauth_states` and `sync_quarantine`).
-- Provides: `CalendarService` (windows, expansion, CRUD, scope handling, completion, changes since revision), `SyncService` (accounts, calendar enablement, runs, conflicts). Events: `CalendarEventChanged`.
+- Provides: `CalendarService` (windows, expansion, CRUD, scope handling, completion, changes since revision), `SyncService` (accounts, the choice of house calendar, runs, conflicts). Events: `CalendarEventChanged`.
 - Depends on: `core`, `household`, `auth`, `devices`, `notifications`.
 - Internal parts: recurrence (RRULE expansion), sync engine, provider adapters (Google first). Adapters are the only code that calls provider APIs.
 

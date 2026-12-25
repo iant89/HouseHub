@@ -17,8 +17,8 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 | Model | Assignments | Escalations | Reviews |
 |-------|-------------|-------------|---------|
 | Haiku 5.5 | 3 (HH-0001, HH-0004 in part, HH-0005) | 0 | 0 |
-| Sonnet 5.6 | 6 (HH-0007, HH-0009, HH-0011, HH-0013, HH-0015, HH-0016) | 0 | 0 |
-| Opus 5.6 | 9 (HH-0002, HH-0003, HH-0006, HH-0008, HH-0010, HH-0012, HH-0014, HH-0017) | 0 | 8 (7 complete, 1 pending HH-0017) |
+| Sonnet 5.6 | 7 (HH-0007, HH-0009, HH-0011, HH-0013, HH-0015, HH-0016, HH-0018) | 0 | 0 |
+| Opus 5.6 | 10 (HH-0002, HH-0003, HH-0006, HH-0008, HH-0010, HH-0012, HH-0014, HH-0017, HH-0019) | 0 | 9 (8 complete, 1 pending HH-0019) |
 
 ## Assignment History
 
@@ -276,6 +276,36 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Escalation Reason: None
 - Outcome: CHANGES REQUIRED (2 critical: a child can delete events from a display with no PIN; Google edits to unlinked occurrences of HouseHub series are lost without a record. 7 major: outbox generation, etag shortcut for restores, adopted creates, origin changes, hidden-detail leaks, Busy form cannot carry deletions, 10-minute rule not specified). Leftover references to moves and enable/disable remain in several documents.
 - Review Status: Fixes not applied in this round (coordinator asked to list unresolved items instead of another round). Owner answers needed: O-39, O-41, O-43, and whether moves between calendars stay.
+
+### Assignment: HH-0018
+- Date: 2026-12-25
+- Thread: SONNET 5.6: Fix Simplified Sync Review Findings
+- Agent Role: Technical Reviewer / Integration (sync logic)
+- Model: Sonnet 5.6 (subagent, model set to sonnet)
+- Task: Apply HH-0017 items (C2, M1 to M7, minor items, leftovers) to DATABASE.md and CALENDAR.md
+- Reason: Sync logic is Sonnet's per AGENT_ROLES.md
+- Files/Modules: `docs/architecture/DATABASE.md`, `docs/features/CALENDAR.md`
+- Status: COMPLETED
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Fixes written (generation on outbox, conflict on unlinked-occurrence edits, origin rules, Busy allow list, session device fields). Project Lead applied matrix, session, decision and module edits in API.md, DECISIONS.md and MODULES.md.
+- Review Status: Opus check HH-0019
+
+### Assignment: HH-0019
+- Date: 2026-12-25
+- Thread: OPUS 5.6: Final Check Of Simplified Sync Fixes
+- Agent Role: Opus Code Reviewer
+- Model: Opus 5.6 (subagent, model set to opus)
+- Task: One check of the fixes from HH-0017 and HH-0018 (sync rules, matrix, session and Busy form). Coordinator asked for no further rounds after this.
+- Reason: CODE_REVIEW_POLICY.md requires Opus review of sync and schema design
+- Files/Modules: as HH-0016 plus API.md and DECISIONS.md; read only
+- Status: STARTED
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Pending
+- Review Status: Pending
 
 ## Escalation History
 

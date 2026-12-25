@@ -1,6 +1,6 @@
 # Calendar Feature Specification
 
-*Status: Draft for review (Phase 1). Sync rules have been revised after three Opus reviews; the fixes for the final review have not been rechecked, and an Opus recheck of them is required before Phase 4 implementation starts. Open items are in [DECISIONS.md](../architecture/DECISIONS.md).*
+*Status: Draft for review (Phase 1). Sync rules have been revised after several Opus reviews. The changes made for the last one (HH-0017) have not been rechecked, and an Opus recheck is required before Phase 4 implementation starts. Open items are in [DECISIONS.md](../architecture/DECISIONS.md).*
 
 Scope: the household calendar (MASTER_PROMPT section 10), two-way Google Calendar sync (ADR-009, ADR-010, ADR-018), and the offline view (ADR-013). Data model: [DATABASE.md](../architecture/DATABASE.md) sections 3.5 and 4. Endpoints: [API.md](../architecture/API.md) section 3.3 and 3.4.
 
@@ -11,14 +11,16 @@ Scope: the household calendar (MASTER_PROMPT section 10), two-way Google Calenda
 - Events have a title, timing (timed with zone, or all-day), location, description, category, participants, a hide-details choice (`details_hidden`, default off), status (CONFIRMED, TENTATIVE, CANCELLED) and completion.
 - Recurrence: daily, weekly, monthly and yearly rules, with per-occurrence edits. The edit scope prompt is "This event", "This and following", "All events" (API.md 3.3).
 - Conflict detection: overlapping timed events for the same participant are flagged in the UI. It is informational and never blocks a save.
-- Drag and drop moves an event or occurrence. Moving is an edit with the same scope rules.
+- Drag and drop changes the time or date of an event or occurrence. It is an edit with the same scope rules. An event cannot be moved to another calendar in version one: a change of `calendarId` is rejected.
 - Reminders, invitations, attachments and countdowns are later items (reminders via `notifications`, countdowns via `home`).
 
 ## 2. Local rules
 
 - Event and calendar edits go through the calendar service in one transaction. The service locks the `sync_calendar_links` row, if the event is in the house calendar, and then the event row (lock order: DATABASE.md 4.2), sets `revision` (and `sync_revision` when a synced field changes, section 3.2), writes the outbox row if the change must reach Google, and writes `audit_log`.
-- **Read-only series.** A series created in Google (`origin = 'GOOGLE'`) is read-only. Edit, delete and completion requests for the series or any occurrence return 403 `READ_ONLY_SERIES`. Special Google event types (`read_only`, section 3.2) are rejected as read-only events.
-- **Hidden details** (owner decision; open question O-6). The creator of an event can select "hide details" (`details_hidden`, off by default). Adult sessions always see the event in full. Every other caller receives it as "Busy": only the event id, calendar id, timing and `status`, with no title, description, location, participants or external attendees. A caller that receives "Busy" cannot edit, delete or complete the event. The flag changes nothing on Google, which always receives the full details because the house Google calendar is shared only with adults.
+- **Read-only series.** A series created in Google (`origin = 'GOOGLE'`) is read-only. Edit, delete and completion requests for the series or any occurrence return 403 `READ_ONLY_SERIES`. The one exception: an adult may change `details_hidden` on the series. That change stays in HouseHub and nothing is written to Google. Special Google event types (`read_only`, section 3.2) are rejected as read-only events.
+- **Hidden details** (owner decision; open question O-6). The creator of an event can select "hide details" (`details_hidden`, off by default). Adult sessions always see the event in full; an adult session on a display counts only until its `adult_rights_until` (DATABASE.md 3.2). Every other caller receives the event as "Busy", and cannot edit, delete or complete it. The "Busy" form is an allow list: event id, calendar id, timing, `status`, `revision`, `deleted` (boolean), `occurrenceRemoved`, `occurrenceStart` and `isException`. It has no title, description, location, participants, external attendees or provider links. The last five fields are there so that a display can order changes and drop a deleted or removed event that it has cached. The flag changes nothing on Google, which always receives the full details because the house Google calendar is shared only with adults.
+  - Changing the flag on a series master bumps `revision` on every exception in the same transaction, so that displays fetch them again.
+  - A split made in HouseHub ("this and following") copies all HouseHub-only fields, including `details_hidden`, to the new master (section 3.5).
 - **Time zones.** Every timed event keeps its own zone.
 - Deleting an event or a whole series is a tombstone (`deleted_at`). The UI treats tombstones as deleted. Deleting one occurrence is not a tombstone: it writes a removed-occurrence exception (DATABASE.md 3.5).
 - Recurring series are expanded for the requested window by the service, using the RRULE library chosen in Phase 2. Expansion is never stored.
@@ -29,7 +31,7 @@ Scope: the household calendar (MASTER_PROMPT section 10), two-way Google Calenda
 
 - HouseHub is the system of record. Every event lives in HouseHub's database, whether or not Google is connected.
 - Google holds a synced copy of **one** house calendar on **one** household Google account. Adults get access to that Google calendar through Google's own sharing. The owner sets the sharing up in Google; HouseHub does not manage it.
-- On connecting, the owner chooses that one Google calendar (provisional, open questions O-3 and O-26). It needs write or owner access. HouseHub creates the house calendar for it, and nothing is imported before the choice. Using another Google calendar means disconnecting first.
+- On connecting, the owner chooses that one Google calendar (provisional, open question O-26). It needs write or owner access. HouseHub creates the house calendar for it, and nothing is imported before the choice. Using another Google calendar means disconnecting first.
 - Events in HouseHub's local calendars are not synced, and no sync rows are written for them.
 - Google is optional. With no Google account, every calendar feature works and no sync tables are written. This is the default state of a new install.
 - Direction depends on the event:
@@ -56,7 +58,7 @@ The `calendar` module exposes a `SyncProvider` interface (Java): `listCalendars`
 | `all_day`, `start_at`, `end_at`, `start_date`, `end_date`, `start_tz`, `end_tz` | `start`, `end` | Zero-length timed events are accepted and pushed as they are. |
 | `recurrence_lines`, `original_start`, `original_start_date`, `occurrence_removed` | `recurrence`, `originalStartTime`, instance status | Section 3.5. |
 | `status` | `status` | `CONFIRMED` and `TENTATIVE` map directly. `CANCELLED` is covered below. |
-| `origin` | none | Part of the sync state: it selects the direction for a series. Set by HouseHub when an event is created or imported, never sent to Google. |
+| `origin` | none | Part of the sync state: it selects the direction for a series. Set and changed only as in DATABASE.md 3.5, never sent to Google. |
 
 Everything else is not synced. `category`, `completed_at`, participants, reminders and `details_hidden` are HouseHub-only and do not bump `sync_revision` (open question O-19). Guests, reminders, conference links, colours and any other Google data are never written.
 
@@ -65,7 +67,7 @@ Everything else is not synced. `category`, `completed_at`, participants, reminde
 - **Google visibility is not used.** HouseHub neither reads nor writes Google's `visibility`, so an update leaves it as it is. It does not set `details_hidden`.
 - **External attendees** are read into `external_attendees_text`, shown with the description, and never pushed back (open question O-12).
 - **User-set `CANCELLED`** (owner answer, open question O-20). A Google status of `cancelled` means deleted, so HouseHub never sends it for this. The event stays on Google with the prefix "Cancelled: " on its title. On pull, the prefix is stripped only from an event that is already `CANCELLED` locally; if the prefix has been removed on Google, the status returns to `CONFIRMED`. A `CANCELLED` event with a placeholder title is pushed as "Cancelled: (No title)"; stripping the prefix leaves the placeholder and keeps `title_is_placeholder`. When such an event stops being `CANCELLED`, an explicit empty `summary` is sent.
-- **Deletion on Google is still a deletion**, including moving an event out of the house calendar in Google.
+- **Deletion on Google is still a deletion.** This includes an event that someone takes out of the house calendar in Google.
 - **No truncation.** A provider value that does not fit the column limits quarantines the event. HouseHub never shortens a value and pushes it.
 - **Special Google event types** (provisional, open question O-21): `birthday`, `fromGmail`, `focusTime` and `outOfOffice` are imported with `read_only` set and are never pushed; `workingLocation` is skipped.
 
@@ -86,7 +88,7 @@ A run is triggered by a timer, by an outbox entry, or by a manual request.
 **1. Pull**
 
 1. With no `sync_token`, run a full listing, including deleted items, and set `last_full_sync_at`. Otherwise call the incremental list with the token. If the provider reports that the token is no longer valid (410), discard it and run a full listing.
-2. Apply the pages in order. Series masters are applied before their exceptions. Replaying a page changes nothing: items are matched by external id, and an etag equal to `base_remote_etag` is a no-op.
+2. Apply the pages in order. Series masters are applied before their exceptions. Replaying a page changes nothing: items are matched by external id and classified as in step 2.
 3. An item that cannot be applied is written to `sync_quarantine` (link, external id, etag, error, attempts). Due quarantine rows are retried with `getEvent` on later runs. A retry that returns 404, 410 or cancelled (after confirming the calendar still exists) is classified like any other deletion; if there is nothing left to apply, the row is deleted.
 4. **Deletion sweep, after a full listing only.** Once the complete listing has been received, fetch each event that was not in it, taking only `LINKED` rows with no `remote_deleted_at`. Before treating a 404 or 410 as a deletion, confirm that the calendar itself still exists (section 3.7). Classify each result like any other remote item. The sweep never runs on a partial listing.
 5. **Commit point.** Save the new `sync_token` only after every page has been applied or quarantined, and after the sweep if there was one. A crash before that repeats the run from the old token. If the run itself cleared the token (after a restore or a repeat rule change), it stays cleared.
@@ -95,12 +97,14 @@ A run is triggered by a timer, by an outbox entry, or by a manual request.
 
 - **Abandoned ids come first**, before remote restore, adoption and import. If the item's id is in `sync_abandoned_creates` and `getEvent` shows it live, send `DELETE` with the fetched etag. It is never restored or imported. If the `DELETE` fails, quarantine the item (on 412, fetch and send again first). A cancelled result needs no call. The row is kept for the retention period (O-9), also after the `DELETE` succeeds. The one early removal: if an event link still carries the id (a deleted pending create), then after a successful `DELETE` or a cancelled result the link becomes `LINKED` with the fetched etag, keeps `remote_deleted_at`, and the row is removed, so that a later restore on Google works. When the row names an event (a recreated series), the successful `DELETE` also records `HOUSEHOLD_DELETE_WON`. An instance of an abandoned series is ignored, in the pull, the sweep and quarantine retries.
 - Match on `external_event_id` first, **including `PENDING_CREATE` rows**, before creating anything. A matched pending row is adopted (below).
-- **A matched series, or an instance of one, follows its origin** (section 3.5): a HouseHub-created series is overwritten, a Google-created series is applied.
-- **A matched single event:** first the remote restore test (the link has `remote_deleted_at` and the copy is live, DATABASE.md 4.6). Otherwise compare the etag with `base_remote_etag` (R) and `sync_revision` with `base_revision` (L). If the two sides are equal (DATABASE.md 4.6), only advance the snapshots. If the local side is deleted and the provider copy is live, never take that shortcut. Otherwise apply the outcome table.
+- **A matched series, or an instance of one, follows its origin** (section 3.5): a HouseHub-created series is overwritten, a Google-created series is applied. A provider series whose local row is still a single event is a repeat added in Google: it is classified as a single event, so the repeat can be applied once (section 3.5).
+- **Then, for every matched item** (single event, series master or exception): restores and deletions are checked first. That is the remote restore test (the link has `remote_deleted_at` and the copy is live, DATABASE.md 4.6), then a deletion on either side. Only when the local row is live and the link has no `remote_deleted_at` is an etag equal to `base_remote_etag` a no-op.
+- **A matched single event** that is not a no-op: compare the etag with `base_remote_etag` (R) and `sync_revision` with `base_revision` (L). If the two sides are equal (DATABASE.md 4.6), only advance the snapshots. If the local side is deleted and the provider copy is live, never take that shortcut. Otherwise apply the outcome table.
 - **A cancelled or missing instance** is treated as a removed occurrence only after `getEvent` confirms that its series master is live on the provider. If it is not, the master is classified first and its outcome decides.
 - **Before any remote restore**, `getEvent` confirms that the copy is live now; if it is not, the fetched result is classified instead. A series master is processed before its exceptions.
-- No match, a cancelled occurrence of a known Google-created series: write a removed-occurrence exception. Any other unmatched cancelled item, and any unmatched instance of a HouseHub-created series, is ignored.
-- No match, otherwise: create a local event in the house calendar with `origin = 'GOOGLE'`, keeping the provider's iCalUID, link it, and set the snapshots from this apply. If the house calendar already holds a row with that iCalUID and original start that has no link, or is tombstoned with `remote_deleted_at` on its link, reuse that row (its link takes the new id and etag, is `LINKED` and loses `remote_deleted_at`). A deleted HouseHub-created series is not revived in this way: the new item is deleted on Google, as for any change to it.
+- **An instance of a HouseHub-created series for which HouseHub has no exception row** (or only a tombstoned one): compare it with what the series gives for that original start. If the synced fields are equal, or the series has no such occurrence, do nothing. If the instance was edited or cancelled, record `HOUSEHOLD_EDIT_WON` or `REMOTE_RECREATED` on the master and restore it (section 3.5).
+- No match, a cancelled occurrence of a known Google-created series: write a removed-occurrence exception. Any other unmatched cancelled item is ignored.
+- No match, otherwise: create a local event in the house calendar with `origin = 'GOOGLE'`, keeping the provider's iCalUID, link it, and set the snapshots from this apply. If the house calendar already holds a row with that iCalUID and original start that has no link, or is tombstoned with `remote_deleted_at` on its link, reuse that row. The iCalUID is compared with both the row's `ical_uid` and its link's `external_ical_uid`, because Google's iCalUID for an event HouseHub created may differ from HouseHub's (to verify in the Phase 4 spike). On reuse, the row's link takes the new id and etag, is `LINKED` and loses `remote_deleted_at`. A deleted HouseHub-created series is not revived in this way: the new item is deleted on Google, as for any change to it.
 
 **Applying** a remote change bumps `revision`, `sync_revision` and `version` and sets `base_revision` to the new `sync_revision`, in one transaction. When both sides changed, the pull records the conflict and leaves the push to step 3.
 
@@ -108,7 +112,7 @@ A run is triggered by a timer, by an outbox entry, or by a manual request.
 - Local side deleted, provider copy live: mark `LINKED` with the fetched etag and `base_revision = 0`, and queue a `DELETE`.
 - Local side deleted, provider copy 404 or cancelled: set `remote_deleted_at` and drop the outbox row. On 404 record the id in `sync_abandoned_creates`; on cancelled mark the link `LINKED` with the fetched etag. Never recreate it.
 - Live on both sides, equal: mark `LINKED` with the fetched etag and the `sync_revision` that was compared.
-- Live on both sides, different: mark `LINKED` with the fetched etag and `base_revision = 0`, so the local version is pushed.
+- Live on both sides, different: mark `LINKED` with the fetched etag and `base_revision = 0`, so the local version is pushed, and record `HOUSEHOLD_EDIT_WON`. Nothing is recorded for an instance of a HouseHub-created series that still matches what the series gives for that occurrence: it has simply not been patched yet.
 - Provider cancelled, local side live: for a single event, if `sync_revision` still equals the row's `base_revision`, apply it as a remote deletion; otherwise recreate with a new id. A HouseHub-created series is always recreated (section 3.5).
 
 **3. Push**
@@ -120,7 +124,7 @@ For each due `PENDING` outbox row (series masters before their exceptions). Ther
 - **Update and delete:** send `If-Match: base_remote_etag`.
 - **On 412:** fetch the event, classify it again (step 2), record the conflict, and retry with the fetched etag. If the two sides are equal, or a DELETE finds the event cancelled, only advance the snapshots. A DELETE that finds the event live is never equal: unless it is a remote restore (DATABASE.md 4.6), refresh the etag and send the DELETE again, with a conflict row only if the synced fields differ. After a few 412s in one run, leave the row for the next run.
 - **On 404 or 410:** first check that the calendar itself still exists (section 3.7). Then, for UPSERT the event was deleted on Google: recreate it (single event or HouseHub-created series), or restore the instance (an occurrence). For DELETE it is success.
-- **On success:** in one transaction, set `base_revision` to the `sync_revision` read when the payload was built and `base_remote_etag` to the etag in the response (for DELETE, set `remote_deleted_at` and `base_revision` as in DATABASE.md 4.3, on the exception links too for a series). Delete the outbox row only if the event's `sync_revision` still equals the pushed one; otherwise keep it so the newer change is pushed.
+- **On success:** in one transaction, set `base_revision` to the `sync_revision` read when the payload was built and `base_remote_etag` to the etag in the response (for DELETE, set `remote_deleted_at` and `base_revision` as in DATABASE.md 4.3, on the exception links too for a series). Delete the outbox row only if its `id` and `generation` still equal those read at send time; otherwise keep it so the newer change is pushed. The same test guards every removal of a row after a provider call, and setting a backoff or `FAILED` (DATABASE.md 4.4).
 
 **4. Record.** Update `last_sync_at` and `last_sync_status` (`PARTIAL` if anything was quarantined or the listing was incomplete).
 
@@ -135,6 +139,9 @@ For each due `PENDING` outbox row (series masters before their exceptions). Ther
 - Whether the recurrence lines Google returns match those sent, or need normalising so that equal series compare as equal.
 - What "This and following" made in Google produces (ids and iCalUID of the new series).
 - What an invitation to a single occurrence looks like (series id, iCalUID, whether the master is readable), and what arrives if the whole series is later shared.
+- Whether Google's iCalUID for an event that HouseHub created equals HouseHub's `ical_uid`, and stays the same when the event comes back under a new id.
+- Whether the new series from "This and following" can be tied to the old one (needed to carry `details_hidden` over).
+- Whether patching a series master changes an instance that has its own override, including one that HouseHub restored. If it does not, later series edits would miss that occurrence, and section 3.5 must be revisited.
 
 ### 3.4 Conflict rule
 
@@ -144,22 +151,29 @@ A deletion against an edit follows the same rule (open questions O-10 and O-11, 
 
 ### 3.5 Recurrence and exceptions
 
-A series maps to one provider recurring event. The whole set of `RRULE`, `EXRULE`, `RDATE` and `EXDATE` lines is stored and sent as text lines. Its `origin` decides the direction. A single event that starts repeating takes the origin of the side that added the repeat. If both sides changed since the last sync, HouseHub's version wins, with or without the repeat.
+A series maps to one provider recurring event. The whole set of `RRULE`, `EXRULE`, `RDATE` and `EXDATE` lines is stored and sent as text lines. Its `origin` decides the direction. `origin` is set and changed only as in DATABASE.md 3.5.
+
+**Starting and stopping a repeat**
+
+- HouseHub adds a repeat: the series is HouseHub-created (a `GOOGLE` single event becomes `HOUSEHOLD`) and is pushed only.
+- Google adds a repeat to a `HOUSEHOLD` single event: the repeat is applied once, under the single-event rules (if both sides changed since the last sync, HouseHub's version wins, with or without the repeat). The origin stays `HOUSEHOLD`, so the series is then pushed only.
+- Google adds a repeat to a `GOOGLE` single event: it is now a Google-created series.
+- A series stops repeating (in HouseHub for a HouseHub-created series, in Google for a Google-created one): all its exceptions are tombstoned, and their links and outbox rows are removed with no provider call. Removing the repeat of a HouseHub-created series in Google is a change like any other and is overwritten.
 
 **Series created in HouseHub (to Google only)**
 
-HouseHub is the master. Edits and deletes are made in HouseHub and pushed. Only the master and HouseHub's own exceptions are pushed.
+HouseHub is the master. Edits and deletes are made in HouseHub and pushed. Only the master and HouseHub's own exceptions are pushed, apart from restoring an occurrence that was changed in Google (below).
 
 - A change made in Google to the master or to a linked exception is overwritten by the next push, which the pull queues at once. It is recorded as `HOUSEHOLD_EDIT_WON`, and a Google deletion that is undone as `REMOTE_RECREATED`. A series or occurrence deleted in HouseHub that Google still has, or restores, is deleted again, with `HOUSEHOLD_DELETE_WON` when the synced fields differ (table in DATABASE.md 4.6). When an overwrite changes the master's time or rule back, the series' exceptions are queued again.
-- A change made in Google to an occurrence for which HouseHub has no exception is neither pulled nor reverted. It stays on Google until HouseHub makes an exception for that occurrence or the master push replaces it.
-- A series split in Google ("This and following") shortens the old series, which HouseHub restores, and adds a new series, which is imported as a Google-created one. The later occurrences then show twice until an adult deletes the new series in Google.
+- A Google edit or cancellation of an occurrence for which HouseHub has no exception is recorded and replaced; HouseHub's version is kept on Google (O-41). The pull writes a `sync_conflicts` row on the master, with the instance etag and original start in `summary` (`HOUSEHOLD_EDIT_WON`, or `REMOTE_RECREATED` for a cancellation), and queues the series push. A push of the master may not reset an instance, and there is no local row to queue, so the restore is also sent to the instance itself: after that transaction commits, patch the instance with the series' values for that occurrence (status `confirmed`) and the fetched etag. On 412, fetch and compare again. If the patch fails, quarantine the instance, so a retry compares and sends it again. No exception row or link is created.
+- A series split in Google ("This and following") shortens the old series, which HouseHub restores, and adds a new series, which is imported as a Google-created one. The later occurrences then show twice until an adult deletes the new series in Google. If the old series is hidden, the new one is imported with `details_hidden` set, copied from the old one in the same transaction.
 - **New local exception.** It is never created as a new provider event. Find the existing Google instance by series and original start (`findInstance`), commit its link as `PENDING_CREATE` with the instance id, then patch it with the fetched etag, or delete it for a removed occurrence. If the instance had already been changed or cancelled in Google, record the conflict in the transaction that commits the link.
 - **Removing one occurrence** (`occurrence_removed = true`) queues a `DELETE` for the exception row, sent on the instance id. Success sets `remote_deleted_at` on its link.
 - **Restoring an occurrence** queues an `UPSERT` that patches the existing instance with status `confirmed` and the fetched etag, and clears `remote_deleted_at`. It never creates a new provider event.
 - **Order.** The master is pushed before its exceptions; an exception row waits while its master is pending or has an outbox row. If the master's row is `FAILED`, the exceptions waiting behind it are shown to an adult with it.
 - **Queuing a series' exceptions again** (after a master time or rule change, a split or a recreation) uses one rule for each exception row: nothing if it is tombstoned; otherwise `DELETE` if `occurrence_removed` is true; otherwise `UPSERT`. An `UPSERT` is never queued for a removed occurrence, because on an existing instance it means a restore.
 - **Master time or rule changes** (provisional, open question O-23): exceptions whose original start still occurs are kept. An edited exception whose original start no longer occurs is dropped as Google does: tombstoned, with its link and outbox row removed and no provider call. Removed-occurrence rows are kept and matched against the new series, so after an "All events" time change the deleted occurrences reappear at the new time.
-- **Splitting a series** ("this and following") ends the old master's rule and creates a new master with its own `ical_uid` and `origin = 'HOUSEHOLD'`, in one transaction. Exceptions from the split point onward are moved to the new master: `series_master_id` and `ical_uid` change, the original start shifts by the same amount as the series, and their old links are removed. They are queued by the rule above after the new master.
+- **Splitting a series** ("this and following") ends the old master's rule and creates a new master with its own `ical_uid` and `origin = 'HOUSEHOLD'`, in one transaction. The new master gets a copy of every HouseHub-only field of the old one (category, completion, participants, reminders and `details_hidden`). Exceptions from the split point onward are moved to the new master: `series_master_id` and `ical_uid` change, the original start shifts by the same amount as the series, and their old links are removed. They are queued by the rule above after the new master.
 - **Recreating a master** (the series was deleted on Google, however that is found). One transaction:
   1. commits the master link as `PENDING_CREATE` with a new `external_event_id` (obtained before the transaction), clears `remote_deleted_at`, sets `base_revision` to the current `sync_revision`, records the old id in `sync_abandoned_creates` with the event's id, queues the master's `UPSERT` and records `REMOTE_RECREATED`;
   2. removes all the series' exception links and their outbox rows;
@@ -172,7 +186,9 @@ HouseHub is the master. Edits and deletes are made in HouseHub and pushed. Only 
 
 **Series created in Google (from Google only)**
 
-The series is read-only in HouseHub (section 2), so no occurrence can be edited here and there is never a local change to merge. HouseHub never pushes it.
+The series is read-only in HouseHub (section 2), so no occurrence can be edited here and there is never a local change to merge. HouseHub never pushes it. An adult may change `details_hidden`, which is HouseHub-only.
+
+When "This and following" done in Google splits a hidden series, the new series is imported with `details_hidden` set, copied from the old series.
 
 - Changes to the master and to instances are pulled. A cancelled instance becomes a removed occurrence: the local row copies the title from the master, takes its timing from the original start and the master's duration, and sets `occurrence_removed`. A restored instance clears it.
 - A change to the master's time or rule tombstones the exceptions whose original start no longer occurs and clears the `sync_token`, so a full listing brings back what Google has.
@@ -180,27 +196,20 @@ The series is read-only in HouseHub (section 2), so no occurrence can be edited 
 - A restore in Google restores the master after `getEvent` confirms it, and clears the `sync_token`, so a full listing brings back the exceptions. A cancelled instance in that listing becomes a removed occurrence again.
 - **Exception before master** (for example, on an earlier page): fetch and apply the master first. If that fails, quarantine the exception. A live occurrence whose master is not readable, with no local series for it (an invitation to one occurrence), is imported as a single event with a new HouseHub `ical_uid` (open question O-36). A cancelled instance of such a series is ignored.
 
-### 3.6 Disconnect and moving events
+### 3.6 Disconnect
 
-**Disconnect** is the only operation that removes the calendar link. It asks the owner to choose, with no default (provisional, open question O-22):
+**Disconnect** is the only operation that removes the calendar link. It asks the owner to choose, with no default (provisional):
 
-1. **Keep** the events in HouseHub. The house calendar becomes a local calendar (`source` LOCAL), `read_only` is cleared and every series gets `origin = 'HOUSEHOLD'`, so all of them can be edited. Connecting the same Google calendar again would create duplicates, and the UI warns of this.
-2. **Remove** the events from HouseHub (tombstones and purge).
+1. **Keep** the events in HouseHub. The house calendar becomes a local calendar (`source` LOCAL), `read_only` is cleared and every series gets `origin = 'HOUSEHOLD'`, so all of them can be edited. `revision` is bumped on the calendar and on every event changed, so that clients fetch them again. Connecting the same Google calendar again would create duplicates, and the UI warns of this.
+2. **Remove** the events from HouseHub (tombstones and purge). The warning says that changes not yet sent to Google, failed changes and quarantined changes are lost.
 
 It runs in this order:
 
 1. Ask a running sync to stop: in a short transaction, set `stop_requested_at` on the link. A run checks it between items (section 3.3), and no new run starts while it is set. Wait up to 60 seconds for the link lock. If the run has not stopped by then, clear the signal and answer with the retryable error 409 `SYNC_RUN_ACTIVE`; nothing is changed. A signal older than 5 minutes is left over from a crash and is ignored. Take the link lock.
 2. In one transaction, with the link row locked `FOR UPDATE`: apply the chosen option, with no outbox writes, then remove the outbox rows and the calendar link, which removes its event links, quarantine, conflicts and abandoned ids.
-3. After the commit, call `revokeAccess` and delete the account and its tokens.
+3. After the commit, call `revokeAccess` and delete the account and its tokens. The deletion goes ahead even if `revokeAccess` fails; the owner is then told to remove HouseHub's access in the Google account.
 
 Neither choice ever sends a delete to the provider, including deletes that were still waiting in the outbox.
-
-**Moving an event** between a local calendar and the house calendar is a create on one side and a delete on the other. There is no move operation on Google. In one transaction, HouseHub creates a new row (a new id and `ical_uid`, `origin = 'HOUSEHOLD'`) in the target calendar, copying the event's fields, HouseHub-only fields and, for a series, its exceptions; it then tombstones the old row. The normal rules apply to each:
-
-- Into the house calendar: the new event is created on Google.
-- Out of the house calendar: the Google copy is deleted, and the event's Google guests and meeting link are lost. The UI asks for confirmation.
-
-A Google-created series and a read-only event cannot be moved. Moving an event between local calendars changes `calendar_id` and involves no sync.
 
 ### 3.7 Failure, access and reauthorisation
 
@@ -237,7 +246,9 @@ A sync that cannot complete a listing is marked PARTIAL and retried. Partial res
   **Series**
   - A HouseHub-created series with an edited and a removed occurrence is pushed; the exceptions reach the existing instances.
   - A Google edit of that series is overwritten by the next push and `HOUSEHOLD_EDIT_WON` is recorded. A Google deletion of it: recreated, with both exceptions.
-  - A Google edit of an occurrence with no HouseHub exception is not pulled.
+  - `unlinkedOccurrence_googleEdit_recordedAndRestored`: an edit and a cancellation of an occurrence with no HouseHub exception each write one conflict on the master and are restored on Google; replaying the page, or a full listing afterwards, records nothing more. A failed restore is quarantined and retried.
+  - A repeat added by HouseHub to a Google-made single event makes it `HOUSEHOLD` and pushed only. A repeat added in Google to a HouseHub event is applied once, the origin stays `HOUSEHOLD`, and later Google changes to the series are overwritten.
+  - A series that stops repeating (a HouseHub series in HouseHub, a Google series in Google): every exception is tombstoned and no exception call is made.
   - A Google-created series is pulled with its edited and cancelled instances. A later Google change is applied, and a Google deletion removes it.
   - `googleSeries_editDeleteComplete_return403`: edit, delete and completion each return 403 `READ_ONLY_SERIES`, and the provider receives no call.
 
@@ -251,14 +262,23 @@ A sync that cannot complete a listing is marked PARTIAL and retried. Partial res
   - Restore after deletion (single event; Google-created series, master first): the item comes back only after `getEvent` confirms it. `remoteRestore_staleListing_doesNotRestore`: a listed item that `getEvent` no longer shows live, or an exception whose master is not live, restores nothing.
   - A provider event returns with the same iCalUID and a new id: the tombstoned row is reused.
 
-  **Disconnect and moving**
-  - Disconnect with "keep" and with "remove": zero provider delete calls, also with deletes waiting in the outbox. After "keep", a former Google series can be edited.
+  **Outbox, etags and adoption**
+  - An edit, or a retry request, made while a push is in flight raises `generation`: the success, backoff or `FAILED` result of the older send leaves the row in place.
+  - An unchanged etag does nothing only for a live row whose link has no `remote_deleted_at`: a deleted single event, series master or exception with the same etag is still deleted on Google, and a restore is still seen.
+  - Adopting a pending create with different content records `HOUSEHOLD_EDIT_WON`; adopting an unpatched instance does not.
+
+  **Disconnect**
+  - Disconnect with "keep" and with "remove": zero provider delete calls, also with deletes waiting in the outbox. After "keep", a former Google series can be edited and `revision` is higher. A failing `revokeAccess` still deletes the account.
   - Disconnect during a run: the run stops between items; one that does not stop gives `SYNC_RUN_ACTIVE` and changes nothing.
-  - Moving into the house calendar creates one Google event; moving out deletes it and leaves one local event.
+  - A request that changes `calendarId` is rejected.
 
   **Fields**
   - "Cancelled: " round trip: cancel, push, pull, then uncancel; the prefix is never stored on a cancelled event or doubled. A title that starts with the prefix on an event that is not cancelled is left alone.
-  - An event with `details_hidden` is "Busy" to a display, on every read and write response, and in full to an adult session.
+  - An event with `details_hidden` is "Busy" to a display, on every read and write response, and in full to an adult session. An adult session on a display gets "Busy" after `adult_rights_until`.
+  - Hiding a series master bumps `revision` on its exceptions, and the delta sends them as "Busy".
+  - The "Busy" form holds only the allow-listed fields, and is enough to drop a deleted event and a removed occurrence from a display's cache.
+  - A HouseHub split keeps `details_hidden` and the other HouseHub-only fields. A Google split of a hidden series imports the new series hidden.
+  - An adult can change `details_hidden` on a Google-made series, with no provider call; every other change to it returns 403.
   - Google receives the full details of a hidden event.
   - A title edit on an event with guests: guests survive. A zero-length event is pushed unchanged.
   - A change to completion, category or participants queues no push.

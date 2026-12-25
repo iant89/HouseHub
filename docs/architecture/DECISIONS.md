@@ -155,6 +155,12 @@ These need the owner's decision before the related design is written. Nothing he
 - **Loopback and polling:** Google's device sign-in is designed for limited-input devices. Whether Calendar scopes are allowed there has not been confirmed from Google's documentation, so this is an open check for the Phase 4 spike. Polling instead of push notifications removes the need for a public address for change notices, but not for sign-in.
 
 ### Sync model decisions (owner, 2026-12-25)
+- **O-39 (default, coordinator):** an adult may hide details on a series created in Google, within HouseHub only. Nothing is written to Google for it.
+- **O-41 (agreed):** when Google's copy of one occurrence of a HouseHub series is overwritten, HouseHub's version is kept on Google and a conflict is recorded on the series.
+- **O-43 (default, coordinator):** a HouseHub event keeps origin HOUSEHOLD when a repeat is added in Google. A Google event becomes HOUSEHOLD only when HouseHub adds the repeat. Origin changes only in those cases and on disconnect with keep.
+- **Moves between calendars: removed from version one** (coordinator default, one house calendar). A change of calendar is rejected.
+- **O-22 and O-31: obsolete** (no disabling per calendar; no moves).
+- **O-40 (open):** who may change details_hidden. The documents currently say the creator and adults on Google series. Recommendation: any adult session.
 - One house calendar on one household Google account. Adults get access by Google sharing (O-37, agreed).
 - Single events sync both ways under ADR-010. Repeating series are one-way: a series made in HouseHub is pushed and read-only in Google's direction; a series made in Google is pulled and read-only in HouseHub (agreed in principle by the owner, 2026-12-25).
 - Only parents add or remove events and members (O-32).
@@ -162,7 +168,7 @@ These need the owner's decision before the related design is written. Nothing he
 ### Open questions from the simplified design (2026-12-25)
 - **O-38. Google private events.** Should a Google event marked private import as `details_hidden`? *Recommendation:* yes, set once on first import.
 - **O-39. Hiding details on Google-made series.** Can an adult hide details on a series created in Google, which is otherwise read-only? *Recommendation:* yes, toggling that flag only.
-- **O-40. Who changes details_hidden.** *Recommendation:* any adult session.
+- **O-40. Who changes details_hidden.** *Recommendation:* any adult session. Still open.
 - **O-41. Google-side single occurrence edits of HouseHub series.** Should HouseHub restore a Google edit to one occurrence of a HouseHub series that has no HouseHub exception? *Recommendation:* restore it, so HouseHub wins; accepting the difference is the simpler option.
 - **O-42. "This and following" done in Google on a HouseHub series.** Later occurrences may show twice. *Recommendation:* accept for v1 and check in the spike.
 - **O-43. Origin of a single event that becomes a series.** It takes the origin of the side that added the repeat. *Recommendation:* as written.
