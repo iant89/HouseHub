@@ -9,6 +9,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -31,18 +32,24 @@ public class MemberController {
         this.callers = callers;
     }
 
+    private ResponseEntity unauthorised() {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Sign in is required");
+        p.setProperty("code", "UNAUTHENTICATED");
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(p);
+    }
+
     @GetMapping
-    public ResponseEntity<List<MemberService.Member>> list(HttpServletRequest request) {
+    public ResponseEntity<?> list(HttpServletRequest request) {
         return callers.resolve(request)
                 .map(c -> ResponseEntity.ok(members.list(c)))
-                .orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).build());
+                .orElseGet(this::unauthorised);
     }
 
     @PostMapping
     public ResponseEntity<?> addChild(@Valid @RequestBody ChildRequest body, HttpServletRequest request) {
         Caller caller = callers.resolve(request).orElse(null);
         if (caller == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
+            return unauthorised();
         }
         MemberService.Member created = members.addChild(caller, new MemberService.NewChild(body.displayName(), body.colour()));
         return ResponseEntity.status(HttpStatus.CREATED).body(created);

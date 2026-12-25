@@ -47,6 +47,9 @@ public class MemberService {
         if (request.displayName() == null || request.displayName().isBlank() || request.displayName().length() > 60) {
             throw new MemberInvalidException("displayName must be 1 to 60 characters");
         }
+        if (request.displayName() != null && request.displayName().chars().anyMatch(Character::isISOControl)) {
+            throw new MemberInvalidException("displayName must not contain control characters");
+        }
         if (request.colour() == null || !COLOUR.matcher(request.colour()).matches()) {
             throw new MemberInvalidException("colour must be a hex colour such as #2f6fd6");
         }
