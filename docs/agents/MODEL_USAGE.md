@@ -397,6 +397,21 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Outcome: APPROVED WITH RECOMMENDATIONS. All seven items fixed; no new critical or major findings.
 - Review Status: Closed. Minor items listed in ADR-021 and the PR.
 
+### Assignment: HH-0027
+- Date: 2026-12-25
+- Thread: HAIKU 5.5: Add CSRF Protection (Phase 2)
+- Agent Role: Project Lead with implementation
+- Model: Haiku 5.5 (self-reported)
+- Task: Double-submit CSRF filter and token endpoint (API.md section 2)
+- Reason: Routine implementation of a specified control. Security-sensitive, so Opus review is required before merge.
+- Files/Modules: `backend/househub-server/src/main/java/io/househub/auth/api/`, auth tests
+- Status: IMPLEMENTED; Opus review pending
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Pending
+- Review Status: Pending
+
 ## Escalation History
 
 No escalations recorded.
