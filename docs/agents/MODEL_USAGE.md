@@ -300,12 +300,12 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Task: One check of the fixes from HH-0017 and HH-0018 (sync rules, matrix, session and Busy form). Coordinator asked for no further rounds after this.
 - Reason: CODE_REVIEW_POLICY.md requires Opus review of sync and schema design
 - Files/Modules: as HH-0016 plus API.md and DECISIONS.md; read only
-- Status: STARTED
+- Status: COMPLETED (review-only)
 - Escalated: No
 - Previous Model: None
 - Escalation Reason: None
-- Outcome: Pending
-- Review Status: Pending
+- Outcome: CHANGES REQUIRED (1 critical: API 6 no-PIN note contradicted the matrix, fixed by the Project Lead; 4 major: occurrences of a deleted or non-repeating master, explicit null recurrence on non-repeating events, seriesMasterId missing from the Busy form, Google split of a hidden series without a fallback). Coordinator asked for no further rounds; these remain open.
+- Review Status: Remaining items listed for the owner and the Phase 4 spike. No further review round.
 
 ## Escalation History
 

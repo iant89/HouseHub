@@ -221,7 +221,7 @@ A child has no credential of their own. A child at a display has the **display's
 | WebSocket `sync` topic | yes (admin) | no | no | no |
 
 Notes:
-- "Display, no PIN set" is the same as "Display, PIN unlocked" for gated actions, because no PIN means no gate (ADR-017).
+- With no PIN set, task actions need no unlock (ADR-017). Event actions are still refused on a display: they need an adult session or a PIN unlock (O-32).
 - A display with a PIN set does not lift the gate for any caller other than an adult session.
 - Read redaction applies to every caller type (section 3.7, `details_hidden` events).
 - Write redaction (section 3.7): a caller who cannot read a `details_hidden` event in full cannot edit, delete or complete it, and gets the "Busy" form in write responses.
