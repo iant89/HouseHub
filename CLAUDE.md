@@ -10,6 +10,11 @@ HouseHub is a free, self-hosted household management platform: a touchscreen-fir
 - [docs/README.md](docs/README.md): the documentation index.
 - [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md): system architecture and module boundaries.
 - [docs/architecture/DECISIONS.md](docs/architecture/DECISIONS.md): decisions made and open questions.
+- [docs/architecture/DATABASE.md](docs/architecture/DATABASE.md): database schema and sync data model.
+- [docs/architecture/API.md](docs/architecture/API.md): API contract.
+- [docs/architecture/MODULES.md](docs/architecture/MODULES.md): module ownership and services.
+- [docs/features/CALENDAR.md](docs/features/CALENDAR.md): calendar and Google sync behaviour.
+- [docs/ui/UI_ARCHITECTURE.md](docs/ui/UI_ARCHITECTURE.md): UI foundations.
 - [docs/development/PROJECT_STATUS.md](docs/development/PROJECT_STATUS.md): what is done, in progress, and blocked.
 - [docs/development/ROADMAP.md](docs/development/ROADMAP.md): phases and priorities.
 - [docs/agents/AGENT_RULES.md](docs/agents/AGENT_RULES.md): communication, model, and thread-naming rules for agents.

@@ -35,7 +35,7 @@ Decision log. Each entry records the decision, its source, and alternatives cons
 - **Date:** 2026-12-25
 - **Decision:** The owner wants a custom HouseHub calendar that can incorporate into Google Calendar.
 - **Source:** Owner, in project thread.
-- **Still open:** Google sync timing (open question 1). Microsoft 365 is later (ADR-014).
+- **Still open:** none. Google sync timing is set by ADR-018. Microsoft 365 is later (ADR-014).
 
 ### ADR-007: Later, not first version
 - **Date:** 2026-12-25
@@ -63,7 +63,7 @@ Decision log. Each entry records the decision, its source, and alternatives cons
 - **Date:** 2026-12-25
 - **Decision:** The optional 4-digit parent PIN covers adding and editing events and tasks. Kids can check off chores without it.
 - **Source:** Owner, in project thread ("that is ok").
-- **Still open:** the other permissions beyond ADR-008 (open question 2).
+- **Still open:** the other permissions beyond ADR-008 (O-1).
 
 ### ADR-018: Google sync is in the first version, early
 - **Date:** 2026-12-25
@@ -107,7 +107,51 @@ Decision log. Each entry records the decision, its source, and alternatives cons
 
 ## Open questions
 
-These need the owner's decision before the related design is written. Nothing here is assumed.
+These need the owner's decision before the related design is written. Nothing here is assumed. Each has a recommendation; the design documents use the recommendation only where marked "provisional".
 
-1. **Other role permissions.** Beyond ADR-008 and ADR-017, what can each role do? Are there any roles other than adult, child, and display?
-2. **Exact version numbers.** Under ADR-019, the exact Node, Ubuntu Server, and PostgreSQL versions are to be confirmed before any code is written.
+### Accounts and permissions
+- **O-1. Role permissions.** Beyond ADR-008 and ADR-017, what can each role do? Are there roles other than adult, child and display? *Recommendation:* adopt the matrix in [API.md](API.md) section 6, with two roles for adults: household admin (devices, PIN, sync, backups, audit) and adult member. Blocks the authorisation parts of [DATABASE.md](DATABASE.md) and [API.md](API.md).
+- **O-5. PIN scope for other tasks.** ADR-017 names chores. Does the PIN also cover creating or editing non-chore tasks and family members? Does checking off a non-chore task need the PIN? *Recommendation:* PIN covers creating and editing events, tasks and members. Any completion is allowed without it.
+- **O-7. Durations.** Session lifetime, login lockout, and PIN unlock length. *Recommendation:* adult session 14 days idle; lock an account for 15 minutes after 5 failed logins; PIN unlock lasts 10 minutes, with a 15-minute lock after 5 wrong PINs.
+
+### Calendar and sync
+- **O-3. Google calendars imported.** Do all of an account's Google calendars sync, or does the owner enable each one? *Recommendation:* the owner enables each one. Nothing is imported until enabled.
+- **O-6. Event visibility.** What does `PRIVATE` mean? *Recommendation:* a private event is hidden from display devices and visible to its creator and adults. Shown as "Busy" on the display.
+- **O-8. Time zones.** Is one household time zone enough, or does each timed event keep its own zone? *Recommendation:* keep the per-event zone already in the design, so travel and imported events display correctly.
+- **O-9. Tombstone and conflict retention.** How long are deleted events and conflict records kept? *Recommendation:* 90 days, after which the purge job removes them. Conflict records keep only the summary.
+- **O-10. Local delete against a remote edit.** An event is deleted in HouseHub while the same event was edited in Google. ADR-010 says HouseHub wins, which means the deletion stands and Google is updated. Confirm, or choose to keep the event. *Recommendation:* confirm ADR-010 literally (the deletion wins), because it matches the owner's rule. The conflict is still recorded.
+- **O-11. Remote delete against a local edit.** An event is deleted in Google while HouseHub edited it. ADR-010 means HouseHub wins, so the event is recreated on Google. Confirm, or let the Google deletion stand. *Recommendation:* confirm ADR-010 literally (recreate on Google), with the conflict recorded.
+- **O-12. External attendees.** Are attendees who are not family members stored? *Recommendation:* for the first version, store them as read-only text in their own column (`external_attendees_text`), shown with the description and never pushed back to Google. Structured external attendees come later.
+
+### Offline and display
+- **O-4. Offline data beyond the calendar.** ADR-013 names only the calendar. Are shopping lists, chores and other cached data read-only offline? Can a chore be checked off offline? *Recommendation:* all cached data is read-only offline until decided. No offline queueing in the first version.
+
+### Platform versions (ADR-019)
+- **O-2. Exact versions.** Current candidates, from a web search on 2026-12-25 (each must be confirmed on its project's release page before code is written):
+  - Node.js 26 (first released in 2026; expected to enter LTS in October 2026, to be verified). Recommendation: Node 26 LTS, once its LTS status is confirmed on nodejs.org.
+  - Ubuntu Server 26.04 LTS (Resolute Raccoon). Recommendation: confirm this release.
+  - PostgreSQL 19 (announced for release on 19 November 2026). Recommendation: PostgreSQL 19, with its exact minor version confirmed before code is written. PostgreSQL 18 is the fallback if 19 is not yet ready for production use.
+  The exact patch numbers are confirmed before Phase 2 starts, as ADR-019 requires.
+
+### Sync questions raised in the Opus review (2026-12-25)
+- **O-19. Completion, category and participants.** Do they sync to Google? *Recommendation:* HouseHub-only in v1, and they do not count as sync changes.
+- **O-20. User-cancelled events.** What does Google show for an event cancelled in HouseHub? *Recommendation:* keep it on Google with a "Cancelled: " title prefix. Deleting it there is not done silently.
+- **O-21. Special Google event types.** *Recommendation:* import `birthday`, `fromGmail`, `focusTime` and `outOfOffice` read-only; skip `workingLocation`.
+- **O-22. Disabling one Google calendar.** Local events from it: keep or remove? *Recommendation:* the same required choice as disconnect, with a warning that re-enabling after "keep" creates duplicates.
+- **O-23. Edited occurrences after a series change.** *Recommendation:* drop edited occurrences that no longer match the series, as Google does. If the series changed on Google while an occurrence was edited in HouseHub, keep that occurrence as a single event.
+- **O-24. Lifetime of pairing codes and OAuth states.** *Recommendation:* 10 minutes each, single use.
+- **O-25. Moving an event across accounts or to a local calendar.** This deletes it from the old Google calendar and loses guests and the meeting link. *Recommendation:* accept, with a confirmation prompt.
+- **O-26. How Google sign-in reaches the server.** Google requires an HTTPS redirect address on a domain (localhost is the only exception), so a LAN address will not work. Do you have a domain you control with HTTPS, and will you create your own Google Cloud project? *Recommendation:* yes to both. Localhost is a one-time fallback. Also note that apps in Google's "Testing" status get refresh tokens that expire after 7 days. The OAuth callback cookie is tied to the browser that starts sign-in, so sign-in must start on the same host as the redirect address; a localhost fallback therefore only works from that computer. Needed before Phase 4.
+- **O-30. Series deleted on Google while HouseHub edited one occurrence.** Keep that occurrence as a single event? *Recommendation:* yes, with a new iCalendar UID, so it is not lost (matches O-23).
+- **O-31. Event moved in HouseHub while Google edited or deleted it.** *Recommendation:* the move and HouseHub's values win. If Google deleted the event, it is recreated in the new calendar.
+- **O-27. Reminders, invitations and attachments.** MASTER_PROMPT section 10 lists them as calendar features. CALENDAR.md moves them to later. *Recommendation:* later for invitations and attachments; confirm reminders separately.
+- **O-28. Events in HouseHub-only calendars.** Do they also appear in Google, or only events in calendars enabled from Google? *Recommendation:* only enabled Google calendars sync in v1.
+- **O-29. Same event in two enabled calendars.** Show once or twice? *Recommendation:* store both, show once.
+
+### Design foundations (Phase 1 UI and structure)
+- **O-13. Touch targets.** *Recommendation:* 48 CSS px for display and kiosk, 44 CSS px elsewhere. See [UI_ARCHITECTURE.md](../ui/UI_ARCHITECTURE.md).
+- **O-14. Breakpoints and main display.** *Recommendation:* use the proposed table, with 2560 x 1440 at 100 percent as the main reference display.
+- **O-15. Palette and theme.** Exact colours are a Phase 3 deliverable and need owner review. Dark theme and theme editor: *recommendation:* later, not in the first version.
+- **O-16. Internationalisation.** Is more than one language needed? *Recommendation:* English only in the first version.
+- **O-17. Browsers.** Which kiosk browser and family devices must be supported? *Recommendation:* the current two latest versions of Chromium-based and Safari browsers, with the kiosk browser chosen in Phase 6.
+- **O-18. Structure choices.** Shared API client as a separate package (recommended); which application is bootstrapped first in Phase 2 (recommendation: the backend, then `househub-web`); installation scripts in `deployment/scripts/` and developer scripts in `scripts/`; Java package `io.househub` and TypeScript scope `@househub` (proposed in [PROJECT_STRUCTURE.md](../development/PROJECT_STRUCTURE.md)); `storage/` ignored by Git from Phase 2; the `home` module name kept (see [MODULES.md](MODULES.md)).

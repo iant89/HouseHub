@@ -22,3 +22,5 @@ Every assignment states: objective, files or modules, deliverables, dependencies
 
 ## Parallel work
 Parallelise independent tasks. Never let two agents edit the same file at once.
+
+Owner-approved (2026-12-25): several agents may run at the same time. An agent can split a task into sub-tasks, or complete more than one step of a phase in parallel, where the steps do not depend on each other. Each sub-task still needs its own assignment record in MODEL_USAGE.md, and the Project Lead integrates and checks the results.

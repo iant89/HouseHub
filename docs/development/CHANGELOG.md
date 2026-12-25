@@ -3,6 +3,9 @@
 ## Unreleased
 
 ### Added
+- Phase 1 design drafts: database (`architecture/DATABASE.md`), API (`architecture/API.md`), module specifications (`architecture/MODULES.md`), calendar and Google sync (`features/CALENDAR.md`), UI foundations (`ui/UI_ARCHITECTURE.md`), and project structure (`development/PROJECT_STRUCTURE.md`).
+- Open questions O-1 to O-29 with recommendations in `DECISIONS.md`.
+- Parallel-agent rule in `agents/AGENT_RULES.md` (owner request).
 - Owner decisions ADR-008 to ADR-016.
 - Master prompt moved from `PROMPT.md` to `docs/agents/MASTER_PROMPT.md` (ADR-016).
 - Phase 1 documentation: `CLAUDE.md`, documentation index, architecture draft, decision log, project status, roadmap, development guide, and agent governance documents.

@@ -16,9 +16,9 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 
 | Model | Assignments | Escalations | Reviews |
 |-------|-------------|-------------|---------|
-| Haiku 5.5 | 1 (HH-0001, model unverified) | 0 | 0 |
-| Sonnet 5.6 | 0 | 0 | 0 |
-| Opus 5.6 | 3 | 0 | 2 |
+| Haiku 5.5 | 3 (HH-0001, HH-0004 in part, HH-0005) | 0 | 0 |
+| Sonnet 5.6 | 3 (HH-0007, HH-0009, HH-0011) | 0 | 0 |
+| Opus 5.6 | 6 (HH-0002, HH-0003, HH-0006, HH-0008, HH-0010) | 0 | 5 (4 complete, 1 pending) |
 
 ## Assignment History
 
@@ -66,6 +66,126 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Escalation Reason: None
 - Outcome: CHANGES REQUIRED (0 critical, 3 major, 7 minor). Fixes applied by the Project Lead on the same PR.
 - Review Status: Findings returned to the Project Lead. Major findings: status-document contradictions, ARCHITECTURE.md out of date with ADR-008/010, unworkable dependency rules.
+
+### Assignment: HH-0004
+- Date: 2026-12-25
+- Thread: HAIKU 5.5: Design HouseHub Database And API (session task title; Project Lead, main session)
+- Agent Role: Project Lead / Documentation Engineer
+- Model: Haiku 5.5 (session model)
+- Task: Draft DATABASE.md, API.md, MODULES.md and features/CALENDAR.md; record open questions O-1 to O-29; update status and index documents
+- Reason: Owner asked for Phase 1 designs. Note: MASTER_PROMPT section 2.3 assigns database architecture planning to Opus 5.6. This draft was written by the Project Lead without an Opus architect, the same exception as HH-0001. Opus review (HH-0006 and HH-0008) covers it.
+- Files/Modules: `docs/architecture/DATABASE.md`, `docs/architecture/API.md`, `docs/architecture/MODULES.md`, `docs/features/CALENDAR.md`, `docs/architecture/DECISIONS.md`, `docs/development/PROJECT_STATUS.md`, `docs/development/ROADMAP.md`, `docs/development/CHANGELOG.md`, `docs/README.md`, `CLAUDE.md`
+- Status: COMPLETED (drafts; under review)
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Drafts written. Sync sections revised after HH-0006 (see HH-0007).
+- Review Status: HH-0006 CHANGES REQUIRED; HH-0008 pending
+
+### Assignment: HH-0005
+- Date: 2026-12-25
+- Thread: HAIKU 5.5: Write UI Foundations And Structure (subagent; run in parallel with HH-0004)
+- Agent Role: Documentation Engineer
+- Model: Haiku 5.5 (subagent, model set to haiku)
+- Task: Write `docs/ui/UI_ARCHITECTURE.md` and `docs/development/PROJECT_STRUCTURE.md`
+- Reason: Routine documentation (AGENT_ROLES.md)
+- Files/Modules: `docs/ui/UI_ARCHITECTURE.md`, `docs/development/PROJECT_STRUCTURE.md`
+- Status: COMPLETED
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Both files written. Links checked. Open questions O-13 to O-18 recorded.
+- Review Status: Pending owner review; included in the design PR
+
+### Assignment: HH-0006
+- Date: 2026-12-25
+- Thread: OPUS 5.6: Review Database And Sync Design
+- Agent Role: Opus Code Reviewer
+- Model: Opus 5.6 (subagent, model set to opus)
+- Task: Independent review of DATABASE.md, CALENDAR.md, API.md (sections 1-6), MODULES.md and the ADR list, for data integrity, sync correctness, PostgreSQL correctness, and security
+- Reason: CODE_REVIEW_POLICY.md requires Opus review of schema and sync design
+- Files/Modules: as HH-0004, read only
+- Status: COMPLETED (review-only)
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: CHANGES REQUIRED (7 critical, 22 major, minor items). Reviewer ran the DDL on a scratch PostgreSQL 16 with a stub for uuidv7(), and checked Google API behaviour against Google's documentation.
+- Review Status: Findings applied through HH-0007. Second review HH-0008 pending.
+
+### Assignment: HH-0007
+- Date: 2026-12-25
+- Thread: SONNET 5.6: Fix Database And Sync Design
+- Agent Role: Technical Reviewer / Integration (sync logic)
+- Model: Sonnet 5.6 (subagent, model set to sonnet)
+- Task: Apply HH-0006 required changes to DATABASE.md and CALENDAR.md only
+- Reason: CODE_REVIEW_POLICY.md and AGENT_ROLES.md give sync logic to Sonnet, not Haiku
+- Files/Modules: `docs/architecture/DATABASE.md`, `docs/features/CALENDAR.md`
+- Status: COMPLETED
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: All critical and major findings addressed. New open questions O-19 to O-25 proposed. Verified on a scratch PostgreSQL 16 only (not 18+). API.md and MODULES.md follow-ups applied by the Project Lead.
+- Review Status: Pending HH-0008
+
+### Assignment: HH-0008
+- Date: 2026-12-25
+- Thread: OPUS 5.6: Recheck Database And Sync Design
+- Agent Role: Opus Code Reviewer
+- Model: Opus 5.6
+- Task: Recheck of the revised sync and schema sections after HH-0007
+- Reason: HH-0006 required a second Opus review of the sync sections before the design is accepted
+- Files/Modules: as HH-0004, read only
+- Status: COMPLETED (review-only; no code changes by the reviewer)
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: CHANGES REQUIRED (1 critical: equality shortcut ignored local deletion; 7 major: move, occurrence restore, series deletion, delta paging, purge floor, re-import). Findings in HH-0009.
+- Review Status: Findings applied through HH-0009. Targeted recheck HH-0010 pending.
+
+### Assignment: HH-0009
+- Date: 2026-12-25
+- Thread: SONNET 5.6: Fix Sync Edge Cases From Recheck
+- Agent Role: Technical Reviewer / Integration (sync logic)
+- Model: Sonnet 5.6 (subagent, model set to sonnet)
+- Task: Apply HH-0008 findings N1, J1 to J7 and minor items to DATABASE.md, CALENDAR.md, API.md (limited edits) and DECISIONS.md (O-12 line)
+- Reason: Sync logic is Sonnet's per AGENT_ROLES.md
+- Files/Modules: as above
+- Status: COMPLETED
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: All listed findings addressed; new open questions O-30 and O-31 added. Composite foreign key tested on scratch PostgreSQL 16 only.
+- Review Status: Pending HH-0010
+
+### Assignment: HH-0010
+- Date: 2026-12-25
+- Thread: OPUS 5.6: Targeted Recheck Of Sync Edge Cases
+- Agent Role: Opus Code Reviewer
+- Model: Opus 5.6 (subagent, model set to opus)
+- Task: Targeted recheck of DATABASE 4.2-4.6, CALENDAR 3.3, 3.5, 3.6 and API 3.3 after HH-0009
+- Reason: HH-0008 required a short recheck before sync sections go to implementation planning
+- Files/Modules: as HH-0004, read only
+- Status: COMPLETED (review-only)
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: CHANGES REQUIRED (1 critical: restore after deletion, C1; 3 major: local change during move, exceptions of a moved series, hard deletes outside the purge job).
+- Review Status: Findings applied through HH-0011. A final Opus recheck of those fixes is required before Phase 4 starts (not yet run).
+
+### Assignment: HH-0011
+- Date: 2026-12-25
+- Thread: SONNET 5.6: Fix Restore And Move Findings
+- Agent Role: Technical Reviewer / Integration (sync logic)
+- Model: Sonnet 5.6 (subagent, model set to sonnet)
+- Task: Apply HH-0010 findings C1, M1, M2, M3 and minor items to DATABASE.md and CALENDAR.md
+- Reason: Sync logic is Sonnet's per AGENT_ROLES.md
+- Files/Modules: `docs/architecture/DATABASE.md`, `docs/features/CALENDAR.md`
+- Status: COMPLETED
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Fixes written with a test list; the tests are not yet executed (documentation only). DDL unchanged; loads on PostgreSQL 16 with a stub. One known edge recorded for the next review: a create request that times out, then a local delete, then a late create on Google can bring the deleted event back under the restore rule. Also: API.md section 5 still needs 409 MOVE_PENDING_DELETE (applied by the Project Lead).
+- Review Status: Final Opus recheck pending (required before Phase 4)
 
 ## Escalation History
 

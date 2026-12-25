@@ -5,9 +5,9 @@ Phases follow PROMPT.md section 14. Dates are not set. Each phase starts only af
 ## Phase 1: Discovery and Architecture (current)
 - Repository assessment (done)
 - Architecture draft, module boundaries, decision log (drafted, awaiting review)
-- Database design and API specification (not started; authorization parts wait on open question 1)
+- Database design and API specification (drafted; authorisation parts wait on O-1)
 - Development roadmap (this document)
-- Module specifications, frontend conventions, UI design foundations, and initial project structure (not started)
+- Module specifications, calendar and sync specification, UI design foundations, and initial project structure (drafted)
 - Owner review of the Phase 1 pull request
 
 ## Phase 2: Foundation
