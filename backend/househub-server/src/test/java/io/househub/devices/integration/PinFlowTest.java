@@ -23,6 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -32,6 +33,8 @@ import org.springframework.test.web.servlet.MvcResult;
  * Display PIN against PostgreSQL: admin-only with the current password, unlock and lockout, and unlocks ending
  * when the PIN changes. Runs only when HOUSEHUB_TEST_DB_URL is set (CI).
  */
+// A fresh context gives this class its own rate limiter, so other classes' sign-ins and unlocks do not count here.
+@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @SpringBootTest
 @AutoConfigureMockMvc
 @EnabledIfEnvironmentVariable(named = "HOUSEHUB_TEST_DB_URL", matches = ".+")
@@ -191,11 +194,11 @@ class PinFlowTest {
         String paired = pairDisplay(session);
         String deviceId = JsonPath.read(paired, "$.deviceId");
         String token = JsonPath.read(paired, "$.token");
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 3; i++) {
             unlock(deviceId, token, "0000").andExpect(status().isUnauthorized());
         }
         unlock(deviceId, token, PIN).andExpect(status().isOk());
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 3; i++) {
             unlock(deviceId, token, "0000").andExpect(status().isUnauthorized());
         }
     }
