@@ -37,4 +37,12 @@ public class HouseholdService {
                 member, household, displayName);
         return member;
     }
+
+    /** The household that a member belongs to, or empty if the member does not exist. */
+    @Transactional(readOnly = true)
+    public java.util.Optional<UUID> householdOfMember(UUID memberId) {
+        java.util.List<UUID> rows = jdbc.queryForList(
+                "SELECT household_id FROM family_members WHERE id = ?", UUID.class, memberId);
+        return rows.stream().findFirst();
+    }
 }

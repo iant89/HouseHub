@@ -52,11 +52,12 @@ Login attempts are rate limited per account and per client address. After repeat
 
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
-| POST | `/devices` | adult | Create a pairing code (single use, expires per O-24) for a new display. |
+| POST | `/devices` | admin | Create a pairing code (single use, expires per O-24) for a new display. |
 | POST | `/devices/pair` | none, pairing code | Exchange the code for a device token (one time). |
-| GET | `/devices` | adult | List devices and last seen time. |
+| GET | `/devices` | admin | List devices and last seen time. |
 | PATCH | `/devices/{id}` | adult | Rename, change config. |
-| DELETE | `/devices/{id}` | adult | Revoke the token. |
+| DELETE | `/devices/{id}` | admin | Revoke the token. |
+| GET | `/devices/me` | device | Returns the device behind the Bearer token (`deviceId`, `householdId`, `kind`). 401 if the token is unknown or revoked. |
 | PUT | `/household/display-pin` | adult | Set or change the 4-digit PIN. Requires the current password. |
 | DELETE | `/household/display-pin` | adult | Remove the PIN. |
 | POST | `/devices/{id}/pin-unlock` | device | Body `{ "pin": "1234" }`. Returns `{ "expiresAt": ... }` on success. `{id}` must be the calling device, otherwise 404. Rate limited, with lockout after repeated failures. |

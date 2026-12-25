@@ -32,11 +32,16 @@ public class RateLimiter {
 
     /** Returns 0 if the attempt is allowed, or the whole seconds to wait (rounded up) if it is refused. */
     public long retryAfterSeconds(String remoteAddress) {
+        return retryAfterSeconds("", remoteAddress);
+    }
+
+    /** As {@link #retryAfterSeconds(String)}, but counted in a separate bucket per purpose (for example "pair"). */
+    public long retryAfterSeconds(String bucket, String remoteAddress) {
         Instant now = clock.instant();
         if (windows.size() > PRUNE_ABOVE) {
             prune(now);
         }
-        Window w = windows.compute(keyFor(remoteAddress), (k, old) ->
+        Window w = windows.compute(bucket + "|" + keyFor(remoteAddress), (k, old) ->
                 old == null || !now.isBefore(old.start.plus(WINDOW)) ? new Window(now) : old);
         if (w.count.incrementAndGet() <= LIMIT) {
             return 0;
