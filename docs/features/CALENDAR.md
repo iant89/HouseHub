@@ -27,6 +27,8 @@ Scope: the household calendar (MASTER_PROMPT section 10), two-way Google Calenda
 
 - Two-way, per provider calendar.
 - Provisional, open question O-3: the owner enables each Google calendar explicitly (API.md 3.4), and nothing is imported until enabled.
+- HouseHub is the system of record. Every event lives in HouseHub's database, whether or not Google is connected. Google is a synced copy of the calendars the owner enables, and sync rows are written only for those calendars.
+- With sync turned off, or with no Google account, every calendar feature works, including adding and editing events by everyone allowed to do so, and no sync tables are written. This is the default state of a new install.
 - Google is optional. With no Google account, the calendar works fully (ARCHITECTURE section 6, external services are optional).
 - Microsoft 365 and CalDAV are later (ADR-014, Phase 5). The adapter boundary below is designed so they can be added without changing the calendar model.
 
