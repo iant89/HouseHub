@@ -203,3 +203,13 @@ These need the owner's decision before the related design is written. Nothing he
 - **Frontend (Phase 2 second PR):** npm workspaces, React, TypeScript (strict), Vite, Vitest. Recorded in the frontend PR.
 - **Local verification:** the backend was run as a jar against PostgreSQL 16.16 (the only PostgreSQL on the build machine). Flyway ran and `GET /api/v1/health` returned `UP`. PostgreSQL 19.0 is the target and must be tested before release.
 
+### ADR-021: Sign-in foundation (2026-12-25)
+- **Status:** Implemented in the Phase 2 auth PR. Needs Opus review (CODE_REVIEW_POLICY.md) before merge. Values are open (O-7).
+- **Scope:** `households`, `family_members`, `user_accounts`, `sessions` (V2 migration, DATABASE.md 3.1 and 3.2). `POST /api/v1/auth/login`, `POST /api/v1/auth/logout`, `GET /api/v1/auth/me`. Adult accounts only.
+- **Passwords:** Argon2id through `spring-security-crypto` with Bouncy Castle (1.87). Unknown usernames also run a hash check, so timing does not reveal them.
+- **Sessions:** random 32-byte token in an `HttpOnly`, `SameSite=Strict` cookie named `househub_session`. Only the SHA-256 hash is stored. Sliding idle expiry of 14 days (O-7 recommendation).
+- **Lockout:** 5 failed sign-ins lock the account for 15 minutes (O-7 recommendation). A locked account returns 423 with `Retry-After`, even for the right password. Values are configuration (`househub.auth.*`).
+- **Cookie Secure flag:** off by default, set by configuration (O-44).
+- **Not in this PR:** CSRF tokens on unsafe methods (API.md section 2 requires a double-submit token; `SameSite=Strict` is the only protection for now), per-address rate limiting, the bootstrap of the first admin account, the deferred trigger that checks `family_members.kind = 'ADULT'`, devices and PIN, and the OAuth cookie. Each needs a decision or its own PR.
+- **Ownership:** `AuthService` owns sign-in. Other modules call it through the public package. Children have no account (ADR-008).
+

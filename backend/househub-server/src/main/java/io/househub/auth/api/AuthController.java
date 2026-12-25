@@ -1,0 +1,94 @@
+package io.househub.auth.api;
+
+import io.househub.auth.service.AuthService;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import io.househub.auth.AuthProperties;
+
+@RestController
+@RequestMapping("/api/v1/auth")
+public class AuthController {
+
+    static final String SESSION_COOKIE = "househub_session";
+
+    public record LoginRequest(@NotBlank @Size(max = 40) String username,
+                               @NotBlank @Size(max = 200) String password) {
+    }
+
+    public record LoginResponse(UUID accountId, boolean admin) {
+    }
+
+    public record MeResponse(UUID accountId, UUID memberId, String username, boolean admin) {
+    }
+
+    private final AuthService auth;
+    private final AuthProperties properties;
+
+    public AuthController(AuthService auth, AuthProperties properties) {
+        this.auth = auth;
+        this.properties = properties;
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request,
+                                               HttpServletRequest httpRequest) {
+        AuthService.LoginResult result = auth.login(request.username(), request.password(),
+                httpRequest.getHeader(HttpHeaders.USER_AGENT));
+        Duration maxAge = Duration.ofDays(properties.sessionIdleDays());
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, sessionCookie(result.token(), maxAge).toString())
+                .body(new LoginResponse(result.accountId(), result.admin()));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(HttpServletRequest request) {
+        auth.logout(readSessionToken(request).orElse(null));
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, sessionCookie("", Duration.ZERO).toString())
+                .build();
+    }
+
+    @GetMapping("/me")
+    public ResponseEntity<MeResponse> me(HttpServletRequest request) {
+        return auth.currentAccount(readSessionToken(request).orElse(null))
+                .map(a -> ResponseEntity.ok(new MeResponse(a.accountId(), a.memberId(), a.username(), a.admin())))
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).build());
+    }
+
+    private Optional<String> readSessionToken(HttpServletRequest request) {
+        Cookie[] cookies = request.getCookies();
+        if (cookies == null) return Optional.empty();
+        return Arrays.stream(cookies)
+                .filter(c -> SESSION_COOKIE.equals(c.getName()))
+                .map(Cookie::getValue)
+                .findFirst();
+    }
+
+    /** HttpOnly and SameSite=Strict always. Secure follows configuration (off over HTTP, O-44). */
+    private ResponseCookie sessionCookie(String value, Duration maxAge) {
+        return ResponseCookie.from(SESSION_COOKIE, value)
+                .httpOnly(true)
+                .secure(properties.cookieSecure())
+                .sameSite("Strict")
+                .path("/")
+                .maxAge(maxAge)
+                .build();
+    }
+}

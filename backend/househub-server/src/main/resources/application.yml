@@ -36,3 +36,12 @@ logging:
   level:
     root: INFO
     io.househub: INFO
+
+# Sign-in settings (DECISIONS.md O-7: recommended values, owner confirmation pending).
+househub:
+  auth:
+    session-idle-days: ${HOUSEHUB_SESSION_IDLE_DAYS:14}
+    max-failed-logins: ${HOUSEHUB_MAX_FAILED_LOGINS:5}
+    lockout-minutes: ${HOUSEHUB_LOCKOUT_MINUTES:15}
+    # Off over HTTP (O-44). Turn on when HouseHub is served over HTTPS.
+    cookie-secure: ${HOUSEHUB_COOKIE_SECURE:false}

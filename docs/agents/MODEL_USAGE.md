@@ -352,6 +352,21 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Outcome: 3 unit and architecture tests pass; jar run against PostgreSQL 16.16 shows Flyway migrating and health returning UP. Opus review NOT yet requested: the auth and sync PRs require it under CODE_REVIEW_POLICY.md, and this bootstrap has no schema or security logic.
 - Review Status: Not reviewed
 
+### Assignment: HH-0024
+- Date: 2026-12-25
+- Thread: HAIKU 5.5: Build Sign-in Foundation (Phase 2)
+- Agent Role: Project Lead with implementation (no subagent spawned for the build)
+- Model: Haiku 5.5 (self-reported; this session's model)
+- Task: Accounts, sessions, login, logout, me, lockout (V2 migration, auth module)
+- Reason: Routine implementation of a design in DATABASE.md 3.1 and 3.2 and API.md section 2. Touches authentication, so Opus review is required under CODE_REVIEW_POLICY.md.
+- Files/Modules: `backend/househub-server/src/main/java/io/househub/auth/`, `database/migrations/V2__household_and_auth.sql`, tests, docs (ADR-021)
+- Status: COMPLETED for the build (13 unit tests pass; the database flow test runs in CI on PostgreSQL 19)
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Opus review: pending (see the review entry below)
+- Review Status: Pending
+
 ## Escalation History
 
 No escalations recorded.

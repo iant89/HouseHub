@@ -24,8 +24,10 @@ Phase 2, Foundation: **IN PROGRESS**. Owner approved Phase 2 start on 2026-12-25
 | Design system and UI Studio | NOT STARTED | Phase 3 |
 | Backend bootstrap | TESTING | Phase 2. Spring Boot 4.2.1, Flyway baseline, health endpoint, ArchUnit check (ADR-020). Tests pass; local run against PostgreSQL 16.16 only; PostgreSQL 19 test pending |
 | Frontend bootstrap | NOT STARTED | Phase 2 |
-| Household, calendar, tasks, rewards, planning, media, import | NOT STARTED | Phases 4 and 5 |
+| Household, calendar, tasks, rewards, planning, media, import | NOT STARTED | Phases 4 and 5 (household and account tables started in Phase 2) |
 | Deployment (Docker, Nginx) | NOT STARTED | Docker only (ADR-011) |
+
+| Sign-in foundation | IMPLEMENTED | Phase 2. Accounts, sessions, login, logout, me, lockout (ADR-021). Opus review pending. CSRF and IP rate limiting not yet built |
 
 ## Blocked
 
