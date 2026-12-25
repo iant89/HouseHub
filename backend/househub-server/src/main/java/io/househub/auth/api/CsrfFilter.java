@@ -21,13 +21,14 @@ public class CsrfFilter extends OncePerRequestFilter {
 
     static final String CSRF_COOKIE = "househub_csrf";
     static final String CSRF_HEADER = "X-CSRF-Token";
-    private static final Set<String> UNSAFE = Set.of("POST", "PUT", "PATCH", "DELETE");
+    /** Only these methods skip the check. Anything else, including unusual or unlisted methods, is checked. */
+    private static final Set<String> SAFE = Set.of("GET", "HEAD", "OPTIONS", "TRACE");
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         // The registration in CsrfConfiguration matches the decoded path, so encoded paths are covered too.
-        if (!UNSAFE.contains(request.getMethod())) {
+        if (SAFE.contains(request.getMethod())) {
             chain.doFilter(request, response);
             return;
         }
