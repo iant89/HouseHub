@@ -107,7 +107,7 @@ CREATE TABLE sessions (
 CREATE INDEX sessions_account_idx ON sessions (account_id) WHERE revoked_at IS NULL;
 ```
 
-Note: "adults only have accounts" is enforced by the auth service. A deferred constraint trigger that checks `family_members.kind = 'ADULT'` is planned for the same migration. Session lifetime is an open choice (O-7).
+Note: "adults only have accounts" is enforced by a deferred constraint trigger on `user_accounts` (V2 migration). It does not yet cover a member whose `kind` changes to CHILD while an account exists; that needs a second trigger or a service check before member editing ships. Session lifetime is an open choice (O-7).
 
 Adult sessions on a wall display (O-34, answered): a sign-in made on a paired display stores that device in `device_id` and sets `adult_rights_until` to 10 minutes after sign-in (length: O-7). The time is not extended by activity. After it, the session has the display's rights only, including the "Busy" form of hidden events, until the adult signs in again. A sign-in on an adult's own device leaves both columns NULL.
 

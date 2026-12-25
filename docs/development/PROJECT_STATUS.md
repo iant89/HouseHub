@@ -27,6 +27,8 @@ Phase 2, Foundation: **IN PROGRESS**. Owner approved Phase 2 start on 2026-12-25
 | Household, calendar, tasks, rewards, planning, media, import | NOT STARTED | Phases 4 and 5 |
 | Deployment (Docker, Nginx) | NOT STARTED | Docker only (ADR-011) |
 
+| Sign-in foundation | IMPLEMENTED | Phase 2. Accounts, sessions, login, logout, me, lockout (ADR-021). Opus review done (approved with recommendations). CSRF and IP rate limiting not yet built |
+
 ## Blocked
 
 - **Google sync: DRAFT design, must not be built.** Sync rules in DATABASE.md section 4 and CALENDAR.md section 3 are a draft. No sync code until the Google test-calendar spike records its results and an Opus check passes (ROADMAP.md, Phase 4 gate).

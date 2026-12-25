@@ -366,6 +366,50 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Escalation Reason: None
 - Outcome: Stacked on PR #3. Not Opus-reviewed: no auth or sync logic.
 - Review Status: Not reviewed
+### Assignment: HH-0024
+- Date: 2026-12-25
+- Thread: HAIKU 5.5: Build Sign-in Foundation (Phase 2)
+- Agent Role: Project Lead with implementation (no subagent spawned for the build)
+- Model: Haiku 5.5 (self-reported; this session's model)
+- Task: Accounts, sessions, login, logout, me, lockout (V2 migration, auth module)
+- Reason: Routine implementation of a design in DATABASE.md 3.1 and 3.2 and API.md section 2. Touches authentication, so Opus review is required under CODE_REVIEW_POLICY.md.
+- Files/Modules: `backend/househub-server/src/main/java/io/househub/auth/`, `database/migrations/V2__household_and_auth.sql`, tests, docs (ADR-021)
+- Status: COMPLETED for the build (13 unit tests pass; the database flow test runs in CI on PostgreSQL 19)
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Opus review (HH-0025): CHANGES REQUIRED (1 critical, 6 major). All fixed in the second commit.
+- Review Status: Recheck (HH-0026): APPROVED WITH RECOMMENDATIONS. Minor items open: CHILD kind change not covered by the trigger, validation error field names, malformed JSON log, missing tests for races and cookie.
+
+### Assignment: HH-0025
+- Date: 2026-12-25
+- Thread: OPUS 5.6: Review Sign-in Foundation
+- Agent Role: Opus Code Reviewer
+- Model: Opus 5.6 (subagent, model set to opus)
+- Task: Mandatory review of the sign-in foundation (auth, schema, sessions)
+- Reason: CODE_REVIEW_POLICY.md: authentication and schema changes
+- Files/Modules: `backend/househub-server/src/main/java/io/househub/auth/`, `database/migrations/V2__household_and_auth.sql`; read only
+- Status: COMPLETED
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: CHANGES REQUIRED (1 critical: duplicate config key stops startup; 6 major: login and logout races, rejected-value logging, anonymous /me and error format, adult-only rule, sliding cookie).
+- Review Status: Fixes applied
+
+### Assignment: HH-0026
+- Date: 2026-12-25
+- Thread: OPUS 5.6: Recheck Sign-in Fixes
+- Agent Role: Opus Code Reviewer
+- Model: Opus 5.6 (subagent, model set to opus)
+- Task: Recheck of the HH-0025 fixes
+- Reason: Required after CHANGES REQUIRED
+- Files/Modules: same as HH-0025; read only
+- Status: COMPLETED
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: APPROVED WITH RECOMMENDATIONS. All seven items fixed; no new critical or major findings.
+- Review Status: Closed. Minor items listed in ADR-021 and the PR.
 
 ## Escalation History
 
