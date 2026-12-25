@@ -466,6 +466,8 @@ No escalations recorded.
 - **HH-0002** (2026-12-25): Phase 1 documentation. Outcome: CHANGES REQUIRED (1 critical, 6 major). The reviewer's findings were applied to PR #1.
 - **HH-0003** (2026-12-25): Recheck after owner decisions. Outcome: CHANGES REQUIRED (0 critical, 3 major, 7 minor). Fixes applied to PR #1 (dependency rules, status consistency, overrides, sync scope question).
 
+- **HH-0031** (2026-12-25): Wall display pairing build (V3 devices migration, DeviceService, DevicesController, flow test, ADR-025). Model: Haiku 5.5 (routine implementation). Opus review not yet run; required before ready.
+
 ## Model Policy Exceptions
 
 - **HH-0001:** The Phase 1 architecture draft was written by the Project Lead, reported as Haiku 5.5 (unverified; the thread was also reported as claude-opus-5-6 at start), instead of the Opus 5.6 Project Architect that PROMPT.md section 3 assigns to architecture. No architect was spawned for the draft. HH-0002 reviewed the draft afterwards.
