@@ -352,6 +352,21 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Outcome: 3 unit and architecture tests pass; jar run against PostgreSQL 16.16 shows Flyway migrating and health returning UP. Opus review NOT yet requested: the auth and sync PRs require it under CODE_REVIEW_POLICY.md, and this bootstrap has no schema or security logic.
 - Review Status: Not reviewed
 
+### Assignment: HH-0023
+- Date: 2026-12-25
+- Thread: HAIKU 5.5: Build Frontend Bootstrap (Phase 2)
+- Agent Role: Project Lead with implementation (no subagent spawned)
+- Model: Haiku 5.5 (self-reported; this session's model)
+- Task: Frontend bootstrap in `applications/househub-web` with a health page and initial UI tokens
+- Reason: Routine implementation
+- Files/Modules: `applications/househub-web/`, `.gitignore`, docs (DECISIONS ADR-020, PROJECT_STATUS, CHANGELOG)
+- Status: COMPLETED (typecheck, 5 unit tests, production build pass on Node 22; Node 26 check pending)
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Stacked on PR #3. Not Opus-reviewed: no auth or sync logic.
+- Review Status: Not reviewed
+
 ## Escalation History
 
 No escalations recorded.

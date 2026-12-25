@@ -1,6 +1,6 @@
 # Build output
 backend/househub-server/target/
-frontend/**/node_modules/
+node_modules/
 **/dist/
 
 # Runtime data (PROJECT_STRUCTURE.md section 4). Never commit photos, documents, backups or local secrets.
@@ -17,3 +17,4 @@ storage/*
 .idea/
 .vscode/
 .DS_Store
+*.tsbuildinfo
