@@ -16,6 +16,7 @@ import io.househub.auth.error.InvalidCredentialsException;
 import io.househub.auth.persistence.AuthSessionRepository;
 import io.househub.auth.persistence.UserAccount;
 import io.househub.auth.persistence.UserAccountRepository;
+import io.househub.household.HouseholdService;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -33,6 +34,7 @@ class AuthServiceTest {
     private PasswordHasher hasher;
     private AuthService service;
     private UserAccount ian;
+    private HouseholdService households;
 
     @BeforeEach
     void setUp() {
@@ -40,10 +42,11 @@ class AuthServiceTest {
         sessions = mock(AuthSessionRepository.class);
         hasher = new PasswordHasher();
         Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
-        service = new AuthService(accounts, sessions, hasher, AuthProperties.defaults(), clock);
+        households = mock(HouseholdService.class);
+        when(households.isMemberActive(any())).thenReturn(true);
+        service = new AuthService(accounts, sessions, hasher, AuthProperties.defaults(), clock, households);
         ian = new UserAccount(UUID.randomUUID(), UUID.randomUUID(), "ian", hasher.hash("correct horse"), true);
         when(accounts.findForSignInByUsername("ian")).thenReturn(Optional.of(ian));
-        when(accounts.memberIsActive(any())).thenReturn(true);
     }
 
     @Test
@@ -85,7 +88,7 @@ class AuthServiceTest {
 
     @Test
     void inactiveMemberCannotSignIn() {
-        when(accounts.memberIsActive(any())).thenReturn(false);
+        when(households.isMemberActive(any())).thenReturn(false);
         assertThatThrownBy(() -> service.login("ian", "correct horse", null))
                 .isInstanceOf(InvalidCredentialsException.class);
         verify(sessions, never()).save(any());
