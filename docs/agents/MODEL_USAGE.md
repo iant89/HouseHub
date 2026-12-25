@@ -9,7 +9,7 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 | Model | Primary Purpose |
 |-------|-----------------|
 | Haiku 5.5 | Default implementation |
-| Sonnet | Advanced engineering |
+| Sonnet 5.6 | Advanced engineering |
 | Opus 5.6 | Complex planning, design, specialist review |
 
 ## Usage Summary
@@ -17,8 +17,8 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 | Model | Assignments | Escalations | Reviews |
 |-------|-------------|-------------|---------|
 | Haiku 5.5 | 1 | 0 | 0 |
-| Sonnet | 0 | 0 | 0 |
-| Opus 5.6 | 1 | 0 | 1 |
+| Sonnet 5.6 | 0 | 0 | 0 |
+| Opus 5.6 | 2 | 0 | 1 |
 
 ## Assignment History
 
@@ -51,6 +51,21 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Escalation Reason: None
 - Outcome: CHANGES REQUIRED (1 critical, 6 major, minor items). Fixes applied by the Project Lead on the same PR.
 - Review Status: Findings returned to the Project Lead
+
+### Assignment: HH-0003
+- Date: 2026-12-25
+- Thread: OPUS 5.6: Recheck Architecture After Owner Decisions
+- Agent Role: Opus Code Reviewer
+- Model: Opus 5.6
+- Task: Recheck of the Phase 1 documentation after owner decisions ADR-008 to ADR-016 and the move of the master prompt into docs
+- Reason: HH-0002 returned CHANGES REQUIRED; the coordinator asked for a recheck before owner approval
+- Files/Modules: `CLAUDE.md`, `docs/**`
+- Status: STARTED (review-only; no code changes by the reviewer)
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Pending
+- Review Status: Pending
 
 ## Escalation History
 

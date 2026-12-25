@@ -13,6 +13,7 @@ Index of all project documentation. [CLAUDE.md](../CLAUDE.md) is the entry point
 - [CHANGELOG.md](development/CHANGELOG.md): meaningful changes.
 
 ## Agents
+- [MASTER_PROMPT.md](agents/MASTER_PROMPT.md): original master prompt, moved from the root (ADR-016).
 - [AGENT_RULES.md](agents/AGENT_RULES.md): communication, model, and naming rules.
 - [AGENT_ROLES.md](agents/AGENT_ROLES.md): roles and their model assignments.
 - [MODEL_USAGE.md](agents/MODEL_USAGE.md): audit log of assignments and escalations.

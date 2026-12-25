@@ -6,18 +6,18 @@
 
 HouseHub is a self-hosted household platform built as a **modular monolith**: one backend deployable, one database, and a set of frontend applications. Microservices are out of scope (see ADR-001).
 
-Target host: **Ubuntu Server** (ADR-003), with Nginx in front and PostgreSQL as the database. Packaging (systemd, Docker, or both) is open; see DECISIONS, open question 1.
+Target host: **Ubuntu Server** (ADR-003), with Nginx in front and PostgreSQL as the database. Deployment is Docker only (ADR-011).
 
 ## 2. Technology stack
 
 | Layer | Choice | Notes |
 |-------|--------|-------|
 | Frontend | React, TypeScript, Vite | PWA-capable; WebSocket client |
-| UI library | `packages/homehub-ui` (custom) | No generic UI kit as the visual base |
+| UI library | `packages/househub-ui` (custom) | No generic UI kit as the visual base |
 | Backend | Java 21, Spring Boot, Spring Security, Spring Data JPA, Hibernate | REST plus WebSocket |
 | Database | PostgreSQL | Schema managed by Flyway |
 | Document work | Tesseract OCR, Apache Tika | Deferred (see Roadmap, Magic Import) |
-| Calendar | iCalendar, CalDAV, Google (two-way, ADR-009) | Microsoft 365 timing: see DECISIONS, open question 2 |
+| Calendar | iCalendar, CalDAV, Google (two-way, ADR-009) | Microsoft 365 later (ADR-014) |
 | Web server | Nginx | Reverse proxy and static hosting |
 | Local LLM | Optional, not selected | Deferred (ADR-007) |
 
@@ -26,17 +26,17 @@ Target host: **Ubuntu Server** (ADR-003), with Nginx in front and PostgreSQL as 
 PROMPT.md section 12 gives the target layout. Only the parts needed for Phase 1 are created now:
 
 ```
-CLAUDE.md, README.md     root Markdown (PROMPT.md is also here, pending open question 5)
+CLAUDE.md, README.md     root Markdown (ADR-004, ADR-016)
 docs/                    all other documentation
-backend/homehub-server/  Spring Boot modular monolith (Phase 2)
-applications/            homehub-web, homehub-display, homehub-admin, homehub-ui-studio (later)
-packages/homehub-ui/     UI component library (Phase 3)
+backend/househub-server/  Spring Boot modular monolith (Phase 2)
+applications/            househub-web, househub-display, househub-admin, househub-ui-studio (later)
+packages/househub-ui/     UI component library (Phase 3)
 database/migrations/     Flyway migrations (Phase 2)
-deployment/              systemd, nginx, scripts (Phase 7, with early drafts in Phase 2)
+deployment/              Docker Compose, nginx, scripts (Phase 7, with early drafts in Phase 2)
 storage/                 photos, documents, backups (runtime data, not committed)
 ```
 
-The `homehub-*` names come from PROMPT.md; see open question 8.
+Directory and package names use `househub-*` (ADR-015).
 
 ## 4. Backend module boundaries (proposed)
 
@@ -67,25 +67,23 @@ Each module has an API layer (controllers and DTOs), a service layer (business l
 
 | App | Purpose |
 |-----|---------|
-| `homehub-web` | Family use on phones, tablets, and desktops |
-| `homehub-display` | Wall display and kiosk mode, landscape and portrait |
-| `homehub-admin` | Administration, device management, backups |
-| `homehub-ui-studio` | Component preview, token inspection, responsive and touch testing |
+| `househub-web` | Family use on phones, tablets, and desktops |
+| `househub-display` | Wall display and kiosk mode, landscape and portrait |
+| `househub-admin` | Administration, device management, backups |
+| `househub-ui-studio` | Component preview, token inspection, responsive and touch testing |
 
-All apps consume `packages/homehub-ui`. They share the API client, not the UI state.
+All apps consume `packages/househub-ui`. They share the API client, not the UI state.
 
 ## 6. Cross-cutting concerns
 
 - **Security:** local authentication, role-based authorisation, protected admin functions, validated uploads, audit logging. Detailed design is pending (see DECISIONS, open questions on accounts and roles).
-- **Offline:** offline operation is required (PROMPT.md section 9), and the system must work without internet access. Behaviour when a client cannot reach the server is open question 7.
+- **Offline:** when the server cannot be reached, screens show the last synced calendar, read-only (ADR-013). The system must work without internet access.
 - **External services are optional.** The system must remain useful without Google, Microsoft, or LLM access.
 
 ## 7. Open architecture items
 
 These are tracked in [DECISIONS.md](DECISIONS.md) and must be settled before Phase 2:
 
-- Docker versus a plain systemd install (PROMPT.md requires no Docker; the owner has said a container would be ideal).
-- Calendar conflict resolution between HouseHub and Google (two-way sync is decided, ADR-009; see DECISIONS, open question 2).
-- Account and role model: adults log in, children have passwordless profiles, and the wall display has an optional parent PIN (ADR-008). Exact permissions are open (DECISIONS, open question 3).
-- Offline behaviour and sync strategy (open question 7).
-- Node, PostgreSQL, and Ubuntu Server versions (open question 6).
+- Google sync timing (DECISIONS, open question 1).
+- Exact role permissions and PIN scope (DECISIONS, open question 2).
+- Node, PostgreSQL, and Ubuntu Server versions (DECISIONS, open question 3).

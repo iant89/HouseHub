@@ -17,7 +17,7 @@ Phases follow PROMPT.md section 14. Dates are not set. Each phase starts only af
 - Test infrastructure; initial UI tokens
 
 ## Phase 3: HouseHub UI
-- Custom component library in `packages/homehub-ui`
+- Custom component library in `packages/househub-ui`
 - UI Studio for preview, tokens, and responsive and touch testing
 
 ## Phase 4: Core household features

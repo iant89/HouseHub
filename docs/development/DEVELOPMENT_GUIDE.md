@@ -9,7 +9,7 @@ Conventions for working on HouseHub. Phase 2 will add build and run instructions
 - Keep documentation in step with code changes.
 
 ## Repository rules
-- Root Markdown: only `CLAUDE.md` and `README.md` (ADR-004). `PROMPT.md` is also in the root, pending open question 5.
+- Root Markdown: only `CLAUDE.md` and `README.md` (ADR-004, ADR-016).
 - All other Markdown: under `docs/`, and linked from [docs/README.md](../README.md).
 - Do not commit secrets, local storage contents, or backups.
 

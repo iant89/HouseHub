@@ -10,11 +10,11 @@ Logical roles from PROMPT.md section 3. Roles are created when work needs them, 
 | Opus Code Reviewer | Opus 5.6 | Specialist review of high-impact changes ([CODE_REVIEW_POLICY.md](CODE_REVIEW_POLICY.md)) |
 | Frontend Developer | Haiku 5.5 | React and TypeScript |
 | Backend Developer | Haiku 5.5 | Java and Spring Boot |
-| UI Library Developer | Haiku 5.5 | `packages/homehub-ui` |
+| UI Library Developer | Haiku 5.5 | `packages/househub-ui` |
 | Database Developer | Haiku 5.5 | SQL and Flyway |
 | Testing Engineer | Haiku 5.5 | Unit and integration tests |
 | Documentation Engineer | Haiku 5.5 | Technical documentation |
 | Integration Engineer | Sonnet 5.6 | Cross-module integration |
 | Security Reviewer | Sonnet 5.6 | Security implementation and review |
 
-Model identifiers follow PROMPT.md and await the owner's confirmation; see [DECISIONS.md](../architecture/DECISIONS.md), open question 4.
+Model versions are Haiku 5.5, Sonnet 5.6, and Opus 5.6, with fallback to the other version of the same tier (ADR-012 in [DECISIONS.md](../architecture/DECISIONS.md)).

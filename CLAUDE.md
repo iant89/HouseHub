@@ -6,7 +6,7 @@ HouseHub is a free, self-hosted household management platform: a touchscreen-fir
 
 ## Authoritative documents
 
-- [PROMPT.md](PROMPT.md): the original master prompt. It is the source of the requirements, until the decisions in `docs/` replace them.
+- [docs/agents/MASTER_PROMPT.md](docs/agents/MASTER_PROMPT.md): the original master prompt. It is the source of the requirements, until the decisions in `docs/` replace them.
 - [docs/README.md](docs/README.md): the documentation index.
 - [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md): system architecture and module boundaries.
 - [docs/architecture/DECISIONS.md](docs/architecture/DECISIONS.md): decisions made and open questions.
@@ -23,7 +23,7 @@ HouseHub is a free, self-hosted household management platform: a touchscreen-fir
 
 1. Do not guess. Missing requirements, conflicts, and decisions that change behavior go to the project owner as questions. Do not treat silence as approval.
 2. Model hierarchy: Haiku 5.5 for routine work (the default), Sonnet 5.6 for advanced engineering, Opus for architecture and specialist review only. Record every assignment in `docs/agents/MODEL_USAGE.md`.
-3. Only `CLAUDE.md` and `README.md` may sit in the repository root (ADR-004). `PROMPT.md` is there pending the owner's decision (open question 5). All other Markdown goes under `docs/`. Keep the owner's decisions in `docs/architecture/DECISIONS.md`.
+3. Only `CLAUDE.md` and `README.md` may sit in the repository root (ADR-004, ADR-016). All other Markdown goes under `docs/`. Keep the owner's decisions in `docs/architecture/DECISIONS.md`.
 4. Inspect code before changing it. Do not redesign established architecture on your own.
 5. Test before declaring anything complete. Do not mark a feature COMPLETE until its tests and acceptance criteria pass.
 6. Keep `docs/README.md`, `PROJECT_STATUS.md`, and `MODEL_USAGE.md` current when you change something.
