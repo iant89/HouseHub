@@ -151,8 +151,8 @@ public class PinService {
         return unlocked != null && unlocked > 0;
     }
 
-    private void requirePassword(Caller admin, String currentPassword) {
-        if (currentPassword == null || !auth.confirmPassword(admin.accountId(), currentPassword)) {
+    private void requirePassword(Caller caller, String currentPassword) {
+        if (currentPassword == null || !auth.confirmPassword(caller.accountId(), currentPassword)) {
             throw new PasswordIncorrectException();
         }
     }

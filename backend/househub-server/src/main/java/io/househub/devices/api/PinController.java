@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Set, change and remove the household display PIN (API.md section 3.2). Admin only. */
+/** Set, change and remove the household display PIN (API.md section 3.2). Any adult, with their current password. */
 @RestController
 @RequestMapping("/api/v1/household/display-pin")
 public class PinController {

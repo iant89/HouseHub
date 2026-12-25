@@ -30,10 +30,11 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 /**
- * Display PIN against PostgreSQL: admin-only with the current password, unlock and lockout, and unlocks ending
+ * Display PIN against PostgreSQL: any adult with their current password, unlock and lockout, and unlocks ending
  * when the PIN changes. Runs only when HOUSEHUB_TEST_DB_URL is set (CI).
  */
-// A fresh context gives this class its own rate limiter, so other classes' sign-ins and unlocks do not count here.
+// The context is discarded after this class, so later classes start with a fresh rate limiter.
+// Keep this class under the per-address limits (20 unlocks, 20 PIN changes per 10 minutes) when adding tests.
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
 @SpringBootTest
 @AutoConfigureMockMvc
