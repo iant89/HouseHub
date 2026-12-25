@@ -2,11 +2,13 @@ package io.househub.auth.setup;
 
 import io.househub.auth.error.SetupClosedException;
 import io.househub.auth.error.SetupCodeInvalidException;
+import io.househub.auth.error.SetupInvalidException;
 import io.househub.core.ratelimit.RateLimitedException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -25,6 +27,21 @@ public class SetupErrorHandler {
         ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, "The setup code is not valid or has expired");
         p.setProperty("code", "SETUP_CODE_INVALID");
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(p);
+    }
+
+    /** Never echoes the submitted values, so a password is not written to logs or responses. */
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ProblemDetail> invalidRequest(MethodArgumentNotValidException e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "The request is not valid");
+        p.setProperty("code", "VALIDATION_FAILED");
+        return ResponseEntity.badRequest().body(p);
+    }
+
+    @ExceptionHandler(SetupInvalidException.class)
+    public ResponseEntity<ProblemDetail> invalid(SetupInvalidException e) {
+        ProblemDetail p = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage());
+        p.setProperty("code", "VALIDATION_FAILED");
+        return ResponseEntity.badRequest().body(p);
     }
 
     @ExceptionHandler(RateLimitedException.class)
