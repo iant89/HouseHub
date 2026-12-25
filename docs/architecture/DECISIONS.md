@@ -35,7 +35,7 @@ Decision log. Each entry records the decision, its source, and alternatives cons
 - **Date:** 2026-12-25
 - **Decision:** The owner wants a custom HouseHub calendar that can incorporate into Google Calendar.
 - **Source:** Owner, in project thread.
-- **Still open:** Google sync timing (open question 1). Microsoft 365 is later (ADR-014).
+- **Still open:** none. Google sync timing is set by ADR-018. Microsoft 365 is later (ADR-014).
 
 ### ADR-007: Later, not first version
 - **Date:** 2026-12-25
@@ -63,7 +63,7 @@ Decision log. Each entry records the decision, its source, and alternatives cons
 - **Date:** 2026-12-25
 - **Decision:** The optional 4-digit parent PIN covers adding and editing events and tasks. Kids can check off chores without it.
 - **Source:** Owner, in project thread ("that is ok").
-- **Still open:** the other permissions beyond ADR-008 (open question 2).
+- **Still open:** the other permissions beyond ADR-008 (O-1).
 
 ### ADR-018: Google sync is in the first version, early
 - **Date:** 2026-12-25
@@ -107,7 +107,87 @@ Decision log. Each entry records the decision, its source, and alternatives cons
 
 ## Open questions
 
-These need the owner's decision before the related design is written. Nothing here is assumed.
+These need the owner's decision before the related design is written. Nothing here is assumed. Each has a recommendation; the design documents use the recommendation only where marked "provisional".
 
-1. **Other role permissions.** Beyond ADR-008 and ADR-017, what can each role do? Are there any roles other than adult, child, and display?
-2. **Exact version numbers.** Under ADR-019, the exact Node, Ubuntu Server, and PostgreSQL versions are to be confirmed before any code is written.
+### Accounts and permissions
+- **O-1. Role permissions.** *Answered 2026-12-25 (owner): admin can change network settings and provision devices; a regular member can do everything else an adult can do.* Matrix in API.md section 6. Admin holds devices, PIN, sync, backups and audit. Member holds calendar, tasks, lists, notes and photos. The exact matrix is in [API.md](API.md) section 6 and still needs the owner's final check, because the HH-0014 review found gaps (members adult-only, calendar management rows).
+- **O-46. Child actions beyond chores and reward requests.** *Recommendation:* none until the owner says otherwise.
+- **O-5. PIN scope for other tasks.** ADR-017 names chores. Does the PIN also cover creating or editing non-chore tasks and family members? Does checking off a non-chore task need the PIN? *Recommendation:* PIN covers creating and editing events, tasks and members. Any completion is allowed without it.
+- **O-7. Durations.** Session lifetime, login lockout, and PIN unlock length. *Recommendation:* adult session 14 days idle; lock an account for 15 minutes after 5 failed logins; PIN unlock lasts 10 minutes, with a 15-minute lock after 5 wrong PINs.
+
+### Calendar and sync
+- **O-3. Google calendars imported.** *Superseded 2026-12-25 by the one house calendar (O-26, O-37).* Do all of an account's Google calendars sync, or does the owner enable each one? *Recommendation:* the owner enables each one. Nothing is imported until enabled.
+- **O-6. Event visibility.** *Answered 2026-12-25 (owner): events show full details. The creator may choose to hide details, and hidden events show as "Busy" to non-adult callers, such as the wall display. Adults always see details.* (Original question: what does `PRIVATE` mean?) *Recommendation:* a private event is hidden from display devices and visible to its creator and adults. Shown as "Busy" on the display.
+- **O-8. Time zones.** *Answered 2026-12-25 (owner): accepted, as recommended (each event keeps its zone).* Is one household time zone enough, or does each timed event keep its own zone? *Recommendation:* keep the per-event zone already in the design, so travel and imported events display correctly.
+- **O-9. Tombstone and conflict retention.** How long are deleted events and conflict records kept? *Recommendation:* 90 days, after which the purge job removes them. Conflict records keep only the summary.
+- **O-10. Local delete against a remote edit.** *Answered 2026-12-25 (owner): HouseHub wins.* An event is deleted in HouseHub while the same event was edited in Google. ADR-010 says HouseHub wins, which means the deletion stands and Google is updated. Confirm, or choose to keep the event. *Recommendation:* confirm ADR-010 literally (the deletion wins), because it matches the owner's rule. The conflict is still recorded.
+- **O-11. Remote delete against a local edit.** *Answered 2026-12-25 (owner): HouseHub wins.* An event is deleted in Google while HouseHub edited it. ADR-010 means HouseHub wins, so the event is recreated on Google. Confirm, or let the Google deletion stand. *Recommendation:* confirm ADR-010 literally (recreate on Google), with the conflict recorded.
+- **O-12. External attendees.** Are attendees who are not family members stored? *Recommendation:* for the first version, store them as read-only text in their own column (`external_attendees_text`), shown with the description and never pushed back to Google. Structured external attendees come later.
+
+### Offline and display
+- **O-4. Offline data beyond the calendar.** ADR-013 names only the calendar. Are shopping lists, chores and other cached data read-only offline? Can a chore be checked off offline? *Recommendation:* all cached data is read-only offline until decided. No offline queueing in the first version.
+
+### Platform versions (ADR-019)
+- **O-2. Exact versions.** *Answered 2026-12-25 (owner): yes to Node 26 LTS, Ubuntu Server 26.04 LTS and PostgreSQL 19.* Checked 2026-12-25 against the official pages (cached copies dated 24 December 2026; confirm on the day of install): Node 26 is the LTS line (first released 5 May 2026), latest LTS 26.15.1 ([nodejs.org releases](https://nodejs.org/en/about/releases/)); Ubuntu Server 26.04 LTS released April 2026, standard security maintenance to May 2031 ([Ubuntu release cycle](https://ubuntu.com/about/release-cycle)); PostgreSQL 19 released 19 November 2026, current minor 19.0 ([PostgreSQL versioning](https://www.postgresql.org/support/versioning/)). No alternative is needed: all three are released. The exact patch version is confirmed on each page before code.
+- **O-44. HTTPS on the home network.** *Answered 2026-12-25 (owner): HTTP only for now; HTTPS later.* Consequences: sign-ins and session cookies travel unencrypted, so HouseHub stays on the home network; the secure-cookie setting is configurable so HTTPS can be switched on later; the offline view needs a service worker, which browsers allow only over HTTPS or on localhost, so after a page reload on a LAN address the offline view is not available (the open page keeps its last snapshot). Revisit when a domain is available.
+- **O-45. Family colour storage.** The database stores a raw hex value. *Recommendation:* store a palette key, settled before the Phase 2 migration. Current candidates, from a web search on 2026-12-25 (each must be confirmed on its project's release page before code is written):
+  - Node.js 26 (first released in 2026; expected to enter LTS in October 2026, to be verified). Recommendation: Node 26 LTS, once its LTS status is confirmed on nodejs.org.
+  - Ubuntu Server 26.04 LTS (Resolute Raccoon). Recommendation: confirm this release.
+  - PostgreSQL 19 (announced for release on 19 November 2026). Recommendation: PostgreSQL 19, with its exact minor version confirmed before code is written. PostgreSQL 18 is the fallback if 19 is not yet ready for production use.
+  The exact patch numbers are confirmed before Phase 2 starts, as ADR-019 requires.
+
+### Sync questions raised in the Opus review (2026-12-25)
+- **O-19. Completion, category and participants.** *Answered 2026-12-25 (owner): stay in HouseHub only.* Do they sync to Google? *Recommendation:* HouseHub-only in v1, and they do not count as sync changes.
+- **O-20. User-cancelled events.** *Answered 2026-12-25 (owner): stays on Google with the "Cancelled: " prefix.* What does Google show for an event cancelled in HouseHub? *Recommendation:* keep it on Google with a "Cancelled: " title prefix. Deleting it there is not done silently.
+- **O-21. Special Google event types.** *Recommendation:* import `birthday`, `fromGmail`, `focusTime` and `outOfOffice` read-only; skip `workingLocation`.
+- **O-22. Disabling one Google calendar.** Local events from it: keep or remove? *Recommendation:* the same required choice as disconnect, with a warning that re-enabling after "keep" creates duplicates.
+- **O-23. Edited occurrences after a series change.** *Recommendation:* drop edited occurrences that no longer match the series, as Google does. If the series changed on Google while an occurrence was edited in HouseHub, keep that occurrence as a single event.
+- **O-24. Lifetime of pairing codes and OAuth states.** *Recommendation:* 10 minutes each, single use.
+- **O-25. Moving an event across accounts or to a local calendar.** *Obsolete 2026-12-25: one house calendar, so no cross-account moves.* This deletes it from the old Google calendar and loses guests and the meeting link. *Recommendation:* accept, with a confirmation prompt.
+- **O-26. How Google sign-in reaches the server.** *Owner: one household Google account owning the house calendar (agreed 2026-12-25). Still open: redirect method (loopback or SSH tunnel, to verify in the spike) and the 7-day expiry for apps in Testing.* *Owner proposal 2026-12-25: one Google account for the household, owned by a household Google account, with one shared calendar used by all users. Under analysis (see below). The redirect method is still open.* Google requires an HTTPS redirect address on a domain (localhost is the only exception), so a LAN address will not work. Do you have a domain you control with HTTPS, and will you create your own Google Cloud project? *Recommendation:* yes to both. Localhost is a one-time fallback. Also note that apps in Google's "Testing" status get refresh tokens that expire after 7 days. The OAuth callback cookie is tied to the browser that starts sign-in, so sign-in must start on the same host as the redirect address; a localhost fallback therefore only works from that computer. Needed before Phase 4.
+- **O-30. Series deleted on Google while HouseHub edited one occurrence.** *Obsolete under the simplified model: a Google deletion of a HouseHub series is not a Google edit, and series are one-way.*
+- **O-31. Event moved in HouseHub while Google edited or deleted it.** *Recommendation:* the move and HouseHub's values win. If Google deleted the event, it is recreated in the new calendar.
+- **O-27. Reminders, invitations and attachments.** MASTER_PROMPT section 10 lists them as calendar features. CALENDAR.md moves them to later. *Recommendation:* later for invitations and attachments; confirm reminders separately.
+- **O-28. Events in HouseHub-only calendars.** *Obsolete 2026-12-25: one house calendar is synced.* Do they also appear in Google, or only events in calendars enabled from Google? *Recommendation:* only enabled Google calendars sync in v1.
+- **O-29. Same event in two enabled calendars.** *Obsolete 2026-12-25.* Show once or twice? *Recommendation:* store both, show once.
+
+### O-26 analysis: one household Google account
+- **Removes:** several connected Google accounts, moves between accounts (cross-account MOVE), and per-person Google calendar mapping. One sync account and one calendar link cover the household.
+- **Does not remove:** the Google Cloud project (an OAuth client is still required), the redirect requirement (a web-app client needs an HTTPS redirect; a desktop-app client accepts a loopback address, but only from a browser on the same machine as the server), or the 7-day expiry for apps in Google's "Testing" status.
+- **Costs:** Google-side events are attributed to the household account, so who created an event is kept only in HouseHub. Anyone with the household account password can change the calendar outside HouseHub. The owner must create and secure that account.
+- **Loopback and polling:** Google's device sign-in is designed for limited-input devices. Whether Calendar scopes are allowed there has not been confirmed from Google's documentation, so this is an open check for the Phase 4 spike. Polling instead of push notifications removes the need for a public address for change notices, but not for sign-in.
+
+### Sync model decisions (owner, 2026-12-25)
+- **O-39 (default, coordinator):** an adult may hide details on a series created in Google, within HouseHub only. Nothing is written to Google for it.
+- **O-41 (agreed):** when Google's copy of one occurrence of a HouseHub series is overwritten, HouseHub's version is kept on Google and a conflict is recorded on the series.
+- **O-43 (default, coordinator):** a HouseHub event keeps origin HOUSEHOLD when a repeat is added in Google. A Google event becomes HOUSEHOLD only when HouseHub adds the repeat. Origin changes only in those cases and on disconnect with keep.
+- **Moves between calendars: removed from version one** (coordinator default, one house calendar). A change of calendar is rejected.
+- **O-22 and O-31: obsolete** (no disabling per calendar; no moves).
+- **O-40 (open):** who may change details_hidden. The documents currently say the creator and adults on Google series. Recommendation: any adult session.
+- One house calendar on one household Google account. Adults get access by Google sharing (O-37, agreed).
+- Single events sync both ways under ADR-010. Repeating series are one-way: a series made in HouseHub is pushed and read-only in Google's direction; a series made in Google is pulled and read-only in HouseHub (agreed in principle by the owner, 2026-12-25).
+- Only parents add or remove events and members (O-32).
+
+### Open questions from the simplified design (2026-12-25)
+- **O-38. Google private events.** Should a Google event marked private import as `details_hidden`? *Recommendation:* yes, set once on first import.
+- **O-39. Hiding details on Google-made series.** *Default 2026-12-25 (coordinator): yes, within HouseHub only; nothing is written to Google for it.*
+- **O-40. Who changes details_hidden.** *Recommendation:* any adult session. Still open (the documents say the creator and adults on Google series; to be aligned once answered).
+- **O-41. Google-side single occurrence edits of HouseHub series.** *Agreed 2026-12-25: HouseHub's version is restored on Google and the overwrite is recorded (see "Sync model decisions").*
+- **O-42. "This and following" done in Google on a HouseHub series.** Later occurrences may show twice. *Recommendation:* accept for v1 and check in the spike.
+- **O-43. Origin of a single event that becomes a series.** *Decided by default 2026-12-25 (coordinator): origin changes only when the repeat is added on the other side, or on disconnect with keep. See "Sync model decisions".*
+
+### Permissions and final sync questions (2026-12-25 final review)
+- **O-32. Who adds events.** *Answered 2026-12-25 (owner): just parents.* Children do not add or edit events. ADR-017 stands as written (the PIN gates adding and editing; chores need no PIN). The server cannot tell a parent from a child at an unlocked display, so this rule relies on the PIN staying with parents (API.md section 6).
+- **O-37. Sharing the house calendar with each person.** *Owner question 2026-12-25 (Ian): can new events reach each person?* *Coordinator proposal:* the household Google account owns one house calendar, which the owner shares with each adult's own Google account, so events show in each person's Google Calendar app without a HouseHub connection per person. HouseHub manages only the one shared calendar. Sharing settings are made in Google by the owner, not by HouseHub. Personal Google calendars are not synced in v1 (recommendation).
+- **O-33. Claimed member on display actions.** Chore check-offs and redemption requests from a display are recorded with the member named by the child, marked *claimed*. *Recommendation:* accept for v1; approval always stays with an adult.
+- **O-34. Adult sessions on displays.** *Answered 2026-12-25 (owner): accepted, as recommended (10 minutes, then display access).* Should an adult session on a wall display keep full adult rights? *Recommendation:* no. It keeps adult rights only for a short window (O-7, 10 minutes), then drops to display rights, so approvals and sync changes need the adult's own device.
+- **O-35. Restore of a recreated series.** If a recreated series' old copy is later restored from Google's bin, HouseHub deletes it instead of importing a duplicate. *Recommendation:* accept (CALENDAR 3.5).
+- **O-36. Single-occurrence invitations.** An invitation to one occurrence stays a single event even if the whole series is shared later, which can show that occurrence twice. *Recommendation:* accept for v1; check in the Phase 4 spike.
+
+### Design foundations (Phase 1 UI and structure)
+- **O-13. Touch targets.** *Recommendation:* 48 CSS px for display and kiosk, 44 CSS px elsewhere. See [UI_ARCHITECTURE.md](../ui/UI_ARCHITECTURE.md).
+- **O-14. Breakpoints and main display.** *Recommendation:* use the proposed table, with 2560 x 1440 at 100 percent as the main reference display.
+- **O-15. Palette and theme.** Exact colours are a Phase 3 deliverable and need owner review. Dark theme and theme editor: *recommendation:* later, not in the first version.
+- **O-16. Internationalisation.** Is more than one language needed? *Recommendation:* English only in the first version.
+- **O-17. Browsers.** Which kiosk browser and family devices must be supported? *Recommendation:* the current two latest versions of Chromium-based and Safari browsers, with the kiosk browser chosen in Phase 6.
+- **O-18. Structure choices.** Shared API client as a separate package (recommended); which application is bootstrapped first in Phase 2 (recommendation: the backend, then `househub-web`); installation scripts in `deployment/scripts/` and developer scripts in `scripts/`; Java package `io.househub` and TypeScript scope `@househub` (proposed in [PROJECT_STRUCTURE.md](../development/PROJECT_STRUCTURE.md)); `storage/` ignored by Git from Phase 2; the `home` module name kept (see [MODULES.md](MODULES.md)).
