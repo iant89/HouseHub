@@ -26,8 +26,8 @@ Phase 1, Discovery and Architecture: **IN PROGRESS**.
 
 ## Blocked
 
-- Authorization parts of the database and API design: waiting on open question 2 (roles and PIN scope).
-- Phase 2 start: waiting on the remaining Phase 1 deliverables and open question 3 (platform versions). The rest of the design can start once this pull request is approved.
+- Authorization parts of the database and API design: waiting on open question 1 (other role permissions).
+- Phase 2 start: waiting on the remaining Phase 1 designs and open question 2 (exact version numbers).
 
 ## Known issues
 

@@ -52,13 +52,28 @@ Decision log. Each entry records the decision, its source, and alternatives cons
 - **Date:** 2026-12-25
 - **Decision:** HouseHub syncs with Google Calendar in both directions.
 - **Source:** Owner, in project thread (same reply as ADR-008).
-- **Still open:** whether Google sync is in the first version (open question 1). The conflict winner is decided in ADR-010.
+- **Still open:** none. Google sync is in the first version, directly after the core calendar (ADR-018).
 
 ### ADR-010: Sync conflicts: HouseHub wins
 - **Date:** 2026-12-25
-- **Decision:** When HouseHub and Google Calendar disagree, HouseHub's copy wins.
-- **Source:** Owner, in project thread.
-- **Still open:** whether this applies only when both sides changed since the last sync, and how deletions are handled (open question 4).
+- **Decision:** When HouseHub and Google Calendar disagree on an event that changed on both sides since the last sync, HouseHub's copy wins. Otherwise, changes and deletions on either side carry across to the other.
+- **Source:** Owner, in project thread ("yes", replying to the proposal).
+
+### ADR-017: Wall display PIN scope
+- **Date:** 2026-12-25
+- **Decision:** The optional 4-digit parent PIN covers adding and editing events and tasks. Kids can check off chores without it.
+- **Source:** Owner, in project thread ("that is ok").
+- **Still open:** the other permissions beyond ADR-008 (open question 2).
+
+### ADR-018: Google sync is in the first version, early
+- **Date:** 2026-12-25
+- **Decision:** Two-way Google Calendar sync is part of the first version. It is built directly after the core calendar, not after the other features. The calendar data model is designed for sync from the start.
+- **Source:** Owner, in project thread ("I would like to add Google sync asap").
+
+### ADR-019: Platform version policy
+- **Date:** 2026-12-25
+- **Decision:** Node uses its current long-term support release, Ubuntu Server its current long-term support release, and PostgreSQL its latest stable release. The Project Lead confirms the exact version numbers with the owner before any code is written.
+- **Source:** Owner, in project thread ("yes").
 
 ### ADR-011: Docker only
 - **Date:** 2026-12-25
@@ -94,7 +109,5 @@ Decision log. Each entry records the decision, its source, and alternatives cons
 
 These need the owner's decision before the related design is written. Nothing here is assumed.
 
-1. **Google sync timing.** Is Google Calendar sync part of the first version, or added after HouseHub's own calendar works? Which phases make up the first version?
-2. **Role list details.** Confirm whether the parent PIN covers adding, editing, or both, and what other permissions exist beyond ADR-008.
-3. **Platform versions.** Node, PostgreSQL, and Ubuntu Server versions are not specified. Propose them, or name them.
-4. **Sync conflict scope.** Does "HouseHub wins" (ADR-010) apply only when both sides changed since the last sync? How are deletions handled when one side removes an event?
+1. **Other role permissions.** Beyond ADR-008 and ADR-017, what can each role do? Are there any roles other than adult, child, and display?
+2. **Exact version numbers.** Under ADR-019, the exact Node, Ubuntu Server, and PostgreSQL versions are to be confirmed before any code is written.

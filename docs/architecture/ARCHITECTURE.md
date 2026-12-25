@@ -85,7 +85,7 @@ All apps consume `packages/househub-ui`. They share the API client, not the UI s
 ## 6. Cross-cutting concerns
 
 - **Security:** local authentication, role-based authorisation, protected admin functions, validated uploads, audit logging. Also required: secure password storage and sessions, kiosk access restrictions, and protected storage of integration credentials (PROMPT.md section 17). The account model is decided (ADR-008); role details and PIN scope are open (DECISIONS, open question 2).
-- **Calendar sync:** two-way with Google (ADR-009). HouseHub's copy wins conflicts (ADR-010).
+- **Calendar sync:** two-way with Google (ADR-009), built directly after the core calendar (ADR-018). Where an event changed on both sides since the last sync, HouseHub's copy wins; otherwise changes and deletions carry across (ADR-010). The calendar data model must support this from the start (sync state, last-synced revision, external IDs, and tombstones for deletions).
 - **Offline:** when the server cannot be reached, screens show the last synced calendar, read-only (ADR-013). The system must work without internet access.
 - **External services are optional.** The system must remain useful without Google, Microsoft, or LLM access.
 
@@ -93,6 +93,5 @@ All apps consume `packages/househub-ui`. They share the API client, not the UI s
 
 These are tracked in [DECISIONS.md](DECISIONS.md) and are still open:
 
-- Google sync timing (DECISIONS, open question 1). Needed before sync design.
-- Exact role permissions and PIN scope (DECISIONS, open question 2). Needed before authorization design.
-- Node, PostgreSQL, and Ubuntu Server versions (DECISIONS, open question 3). Needed before Phase 2.
+- Other role permissions beyond ADR-008 and ADR-017 (DECISIONS, open question 1). Needed before authorization design.
+- Exact Node, PostgreSQL, and Ubuntu Server version numbers (DECISIONS, open question 2, under ADR-019). Needed before Phase 2.
