@@ -470,6 +470,7 @@ No escalations recorded.
 - **HH-0033** (2026-12-25): Opus recheck of PR 12 (CHANGES REQUIRED: the admin check missed disabled accounts and read other modules' tables). Fixed by routing the check through AuthService.isActiveAdmin with a disabled-account test. Model: Opus (specialist review, CODE_REVIEW_POLICY.md).
 - **HH-0034** (2026-12-25): Opus second recheck of PR 12 found that the insertion had detached @Transactional from currentAccount, which breaks every signed-in request. Restored in 21716cb. Model: Opus (specialist review).
 - **HH-0035** (2026-12-25): Display PIN build (V4 migration, PinService, PinController, unlock endpoint, PinFlowTest, ADR-026). Model: Haiku 5.5 (routine implementation). Opus review pending.
+- **HH-0036** (2026-12-25): Opus review of PR 13 (CHANGES REQUIRED: lockout counters rolled back with the refusal, CI red on missing CSRF in PIN tests, edit gate too permissive, expired unlocks not purged). Fixed in the next commit. Model: Opus (specialist review).
 
 ## Model Policy Exceptions
 

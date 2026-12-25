@@ -86,8 +86,11 @@ public class PinService {
         expireUnlocks(household);
     }
 
-    /** Checks the PIN for a display and records a 10-minute unlock. A wrong PIN counts towards a 15-minute lock. */
-    @Transactional
+    /**
+     * Checks the PIN for a display and records a 10-minute unlock. A wrong PIN counts towards a 15-minute lock.
+     * The failure count must survive the refusal, so the exception does not roll back.
+     */
+    @Transactional(noRollbackFor = PinInvalidException.class)
     public Unlock unlock(DeviceService.DevicePrincipal device, String pin) {
         Instant now = clock.instant();
         List<Map<String, Object>> rows = jdbc.queryForList(
@@ -113,20 +116,39 @@ public class PinService {
         }
         jdbc.update("UPDATE display_pin SET failed_attempts = 0, locked_until = NULL WHERE household_id = ?", device.householdId());
         Instant expires = now.plus(UNLOCK_VALIDITY);
+        jdbc.update("DELETE FROM pin_unlocks WHERE device_id = ? AND expires_at <= ?",
+                device.deviceId(), java.sql.Timestamp.from(now));
         jdbc.update("INSERT INTO pin_unlocks (device_id, expires_at, created_at) VALUES (?, ?, ?)",
                 device.deviceId(), java.sql.Timestamp.from(expires), java.sql.Timestamp.from(now));
         return new Unlock(expires);
     }
 
-    /** For callers that gate adding or editing on a display: true when the PIN is not set, or the display has an unlock. */
+    /**
+     * Tasks from a display: allowed when no PIN is set, otherwise only with an unexpired unlock (API.md section 3.2).
+     * Checking off a chore never calls this (ADR-017).
+     */
     @Transactional(readOnly = true)
-    public boolean mayEdit(UUID deviceId, UUID householdId) {
-        Instant now = clock.instant();
-        boolean pinSet = !jdbc.queryForList("SELECT 1 FROM display_pin WHERE household_id = ?", householdId).isEmpty();
-        if (!pinSet) return true;
+    public boolean mayEditTasks(DeviceService.DevicePrincipal device) {
+        return !isPinSet(device.householdId()) || hasUnlock(device.deviceId());
+    }
+
+    /**
+     * Events and members from a display: always needs an unexpired unlock (API.md section 6). Whether this holds
+     * when no PIN is set is an owner question, so this is strict until it is answered.
+     */
+    @Transactional(readOnly = true)
+    public boolean mayEditEventsAndMembers(DeviceService.DevicePrincipal device) {
+        return hasUnlock(device.deviceId());
+    }
+
+    private boolean isPinSet(UUID householdId) {
+        return !jdbc.queryForList("SELECT 1 FROM display_pin WHERE household_id = ?", householdId).isEmpty();
+    }
+
+    private boolean hasUnlock(UUID deviceId) {
         Integer unlocked = jdbc.queryForObject(
                 "SELECT count(*) FROM pin_unlocks WHERE device_id = ? AND expires_at > ?", Integer.class,
-                deviceId, java.sql.Timestamp.from(now));
+                deviceId, java.sql.Timestamp.from(clock.instant()));
         return unlocked != null && unlocked > 0;
     }
 

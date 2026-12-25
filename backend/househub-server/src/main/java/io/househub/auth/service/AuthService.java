@@ -84,7 +84,10 @@ public class AuthService {
         return new LoginResult(token, account.getId(), account.isAdmin(), expiresAt);
     }
 
-    /** True when the account exists, is enabled and the password matches. Used to confirm a sensitive change. */
+    /**
+     * True when the account exists, is enabled and the password matches. Used to confirm a sensitive change.
+     * Not counted against the account lock yet; the per-address limit on the callers applies (ADR-026 follow-up).
+     */
     public boolean verifyPassword(UUID accountId, String rawPassword) {
         return accounts.findById(accountId)
                 .filter(UserAccount::isEnabled)

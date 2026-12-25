@@ -111,6 +111,17 @@ class PinFlowTest {
         return paired.getResponse().getContentAsString();
     }
 
+    /** Adds a matching CSRF cookie and header to one request, from a single token. */
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder withCsrf(
+            org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder builder) throws Exception {
+        Cookie csrf = csrf();
+        return builder.cookie(csrf).header("X-CSRF-Token", csrf.getValue());
+    }
+
+    private DeviceService.DevicePrincipal principal(String deviceId, UUID household) {
+        return new DeviceService.DevicePrincipal(UUID.fromString(deviceId), household, "DISPLAY");
+    }
+
     private void setPin(Cookie session, String password, String pin) throws Exception {
         Cookie csrf = csrf();
         mvc.perform(put("/api/v1/household/display-pin").cookie(session, csrf).header("X-CSRF-Token", csrf.getValue())
@@ -158,17 +169,17 @@ class PinFlowTest {
         String token = JsonPath.read(paired, "$.token");
 
         for (int i = 0; i < 5; i++) {
-            mvc.perform(post("/api/v1/devices/" + deviceId + "/pin-unlock").header("Authorization", "Bearer " + token)
+            mvc.perform(withCsrf(post("/api/v1/devices/" + deviceId + "/pin-unlock")).header("Authorization", "Bearer " + token)
                             .contentType("application/json").content("{\"pin\":\"0000\"}"))
                     .andExpect(status().isUnauthorized())
                     .andExpect(jsonPath("$.code").value("PIN_INVALID"));
         }
-        mvc.perform(post("/api/v1/devices/" + deviceId + "/pin-unlock").header("Authorization", "Bearer " + token)
+        mvc.perform(withCsrf(post("/api/v1/devices/" + deviceId + "/pin-unlock")).header("Authorization", "Bearer " + token)
                         .contentType("application/json").content("{\"pin\":\"" + PIN + "\"}"))
                 .andExpect(status().isLocked())
                 .andExpect(header().exists("Retry-After"))
                 .andExpect(jsonPath("$.code").value("PIN_LOCKED"));
-        assertThat(pins.mayEdit(UUID.fromString(deviceId), household)).isFalse();
+        assertThat(pins.mayEditEventsAndMembers(principal(deviceId, household))).isFalse();
     }
 
     @Test
@@ -180,14 +191,14 @@ class PinFlowTest {
         String deviceId = JsonPath.read(paired, "$.deviceId");
         String token = JsonPath.read(paired, "$.token");
 
-        mvc.perform(post("/api/v1/devices/" + deviceId + "/pin-unlock").header("Authorization", "Bearer " + token)
+        mvc.perform(withCsrf(post("/api/v1/devices/" + deviceId + "/pin-unlock")).header("Authorization", "Bearer " + token)
                         .contentType("application/json").content("{\"pin\":\"" + PIN + "\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.expiresAt").exists());
-        assertThat(pins.mayEdit(UUID.fromString(deviceId), household)).isTrue();
+        assertThat(pins.mayEditEventsAndMembers(principal(deviceId, household))).isTrue();
 
         setPin(session, PASSWORD, "1357");
-        assertThat(pins.mayEdit(UUID.fromString(deviceId), household)).isFalse();
+        assertThat(pins.mayEditEventsAndMembers(principal(deviceId, household))).isFalse();
     }
 
     @Test
@@ -197,7 +208,7 @@ class PinFlowTest {
         setPin(session, PASSWORD, PIN);
         String paired = pairDisplay(session);
         String token = JsonPath.read(paired, "$.token");
-        mvc.perform(post("/api/v1/devices/" + UUID.randomUUID() + "/pin-unlock").header("Authorization", "Bearer " + token)
+        mvc.perform(withCsrf(post("/api/v1/devices/" + UUID.randomUUID() + "/pin-unlock")).header("Authorization", "Bearer " + token)
                         .contentType("application/json").content("{\"pin\":\"" + PIN + "\"}"))
                 .andExpect(status().isNotFound());
     }
@@ -209,7 +220,7 @@ class PinFlowTest {
         String paired = pairDisplay(session);
         String deviceId = JsonPath.read(paired, "$.deviceId");
         String token = JsonPath.read(paired, "$.token");
-        mvc.perform(post("/api/v1/devices/" + deviceId + "/pin-unlock").header("Authorization", "Bearer " + token)
+        mvc.perform(withCsrf(post("/api/v1/devices/" + deviceId + "/pin-unlock")).header("Authorization", "Bearer " + token)
                         .contentType("application/json").content("{\"pin\":\"" + PIN + "\"}"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("PIN_NOT_SET"));

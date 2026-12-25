@@ -239,8 +239,9 @@ These need the owner's decision before the related design is written. Nothing he
 ### ADR-026: Wall display PIN (2026-12-25, O-7 defaults; owner to confirm)
 - **Status:** Implemented in the Phase 2 display PIN PR, stacked on the pairing PR.
 - **Decision:** One optional 4-digit PIN per household, stored as an Argon2id hash. Only the admin can set, change or remove it, and each change needs the admin's current password. A display unlocks with the PIN for 10 minutes (`pin_unlocks`). Five wrong PINs lock unlocking for 15 minutes. Changing or removing the PIN ends all unlocks. Without a PIN, nothing is gated.
-- **Gate:** `PinService.mayEdit(deviceId, householdId)` is the check that adding or editing events and tasks will call. No such endpoints exist yet, so nothing is gated in practice today. Chores need no PIN (ADR-017).
-- **Open (owner):** API.md section 6 gives adults PIN rights, while O-1 gives the PIN to the admin. This PR follows O-1 (admin only). Also: the PIN is a 4-digit code, so the lockout and the per-address rate limit are the only brute-force protection on a display.
+- **Gate:** `PinService.mayEditTasks` (no PIN set, or an unlock) and `PinService.mayEditEventsAndMembers` (an unlock always) are the checks the events, tasks and members work will call. No such endpoints exist yet. Chores need no PIN (ADR-017).
+- **Known gap:** `verifyPassword` does not count failures against the account lock. The per-address limit on the PIN endpoints is the only brute-force control on that check.
+- **Open (owner):** API.md section 6 and lines 214 and 222 still give adult members PIN rights, while O-1 gives the PIN to the admin. This PR follows O-1 (admin only). Also open: whether a display may add events when no PIN is set. This PR says no, which follows section 6, until the owner decides. Also: the PIN is a 4-digit code, so the lockout and the per-address rate limit are the only brute-force protection on a display.
 
 ### ADR-025: Wall display pairing (2026-12-25, O-24 default 10 minutes; owner to confirm)
 - **Status:** Implemented in the Phase 2 pairing PR, stacked on the boundary PR.
