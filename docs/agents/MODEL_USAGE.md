@@ -17,8 +17,8 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 | Model | Assignments | Escalations | Reviews |
 |-------|-------------|-------------|---------|
 | Haiku 5.5 | 3 (HH-0001, HH-0004 in part, HH-0005) | 0 | 0 |
-| Sonnet 5.6 | 4 (HH-0007, HH-0009, HH-0011, HH-0013) | 0 | 0 |
-| Opus 5.6 | 8 (HH-0002, HH-0003, HH-0006, HH-0008, HH-0010, HH-0012, HH-0014) | 0 | 7 (7 complete; result FAIL on HH-0014, fixes outstanding) |
+| Sonnet 5.6 | 6 (HH-0007, HH-0009, HH-0011, HH-0013, HH-0015, HH-0016) | 0 | 0 |
+| Opus 5.6 | 9 (HH-0002, HH-0003, HH-0006, HH-0008, HH-0010, HH-0012, HH-0014, HH-0017) | 0 | 8 (7 complete, 1 pending HH-0017) |
 
 ## Assignment History
 
@@ -246,6 +246,36 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Escalation Reason: None
 - Outcome: Fixes written; added sync_abandoned_creates.event_id. Not independently reviewed. Not recorded in the test plan yet.
 - Review Status: Pending the Opus check after the sync option decision
+
+### Assignment: HH-0016
+- Date: 2026-12-25
+- Thread: SONNET 5.6: Rewrite Sync To Simplified Model
+- Agent Role: Technical Reviewer / Integration (sync logic)
+- Model: Sonnet 5.6 (subagent, model set to sonnet)
+- Task: Rewrite DATABASE.md section 4 and calendar sync in CALENDAR.md for one house calendar, one-way series, details_hidden, no moves
+- Reason: Owner chose the simplified model (2026-12-25); sync logic is Sonnet's per AGENT_ROLES.md
+- Files/Modules: `docs/architecture/DATABASE.md` (3.5, 3.6, 4), `docs/features/CALENDAR.md` (2, 3, 5)
+- Status: COMPLETED
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Rewritten; DDL loads on PostgreSQL 16 with a stub. Not independently reviewed at time of writing. Project Lead made consistency edits to API.md and DECISIONS.md.
+- Review Status: Opus check HH-0017 pending
+
+### Assignment: HH-0017
+- Date: 2026-12-25
+- Thread: OPUS 5.6: Check Simplified Sync Design
+- Agent Role: Opus Code Reviewer
+- Model: Opus 5.6 (subagent, model set to opus)
+- Task: Review of the simplified sync rules and permission matrix after HH-0016
+- Reason: CODE_REVIEW_POLICY.md requires Opus review of sync and schema design; coordinator asked for one final check
+- Files/Modules: as HH-0016 plus API.md 3.3, 3.4, 3.7, 5, 6; read only
+- Status: STARTED
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Pending
+- Review Status: Pending
 
 ## Escalation History
 

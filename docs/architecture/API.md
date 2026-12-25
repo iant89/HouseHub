@@ -107,8 +107,8 @@ Response `200` returns the event with its new `ETag` and `revision`.
 | GET | `/sync/providers/google/callback` | provider redirect | Completes OAuth, stores encrypted tokens, lists the account's calendars. |
 | GET | `/sync/accounts` | adult | Connected accounts, status (ACTIVE, NEEDS_REAUTH, PAUSED, DISABLED), and last sync. No credentials. |
 | DELETE | `/sync/accounts/{id}?choice=KEEP_LOCAL\|REMOVE` | adult | Disconnect. The `choice` parameter is required, never defaulted. Neither choice sends deletes to the provider (CALENDAR.md 3.6). |
-| GET | `/sync/accounts/{id}/calendars` | adult | Provider calendars with enabled flag. |
-| PUT | `/sync/accounts/{id}/calendars/{externalId}` | adult | Enable or disable sync for one provider calendar. Enabling starts a full sync. Disabling requires the same `choice` parameter as disconnect (O-22). |
+| GET | `/sync/accounts/{id}/calendars` | adult | Provider calendars the account can write to, for choosing the house calendar. |
+| PUT | `/sync/accounts/{id}/calendar` | adult | Choose the one house calendar to sync (write access required). Choosing it starts a full sync. Changing it later is not allowed in v1. |
 | POST | `/sync/accounts/{id}/run` | adult | Request an immediate sync. Rate limited. |
 | GET | `/sync/conflicts?since=` | adult | Conflict history (HOUSEHOLD_EDIT_WON, HOUSEHOLD_DELETE_WON, REMOTE_RECREATED), for the owner's review. |
 | GET | `/sync/failures` | adult | Items that need attention: FAILED outbox rows (with the exceptions waiting behind a failed series), quarantined items and `PAUSED_REMOTE_GONE` calendars. Each item has `linkId`, the kind, the event or external id, a sanitised error and the last attempt time. |
@@ -148,9 +148,9 @@ Child check-off of a task completion needs only the device token (ADR-017). Rede
 ### 3.7 Redaction (O-6)
 
 All read endpoints (`/calendar/events`, `/calendar/events/{id}`, `/calendar/changes`, `/calendar/snapshot`) and the WebSocket `calendar` topic apply the caller's rights on the server:
-- A PRIVATE event is returned to its creator and to adult sessions in full.
-- Every other caller receives it as "Busy": no title, description, location, participants or external attendees, and no provider links.
-- If an event becomes PRIVATE after a display has cached it, the next `/calendar/changes` item is the redacted "Busy" form, and clients must replace the cached copy.
+- An event with `details_hidden` false is returned in full to every caller.
+- Every other caller receives a `details_hidden` event as "Busy": no title, description, location, participants or external attendees, and no provider links.
+- Adult sessions always receive full details. If an event's `details_hidden` changes after a display has cached it, the next `/calendar/changes` item is the form the display may see, and clients must replace the cached copy.
 - The "Busy" form is an allow list: `eventId`, `calendarId`, timing and `status`. Nothing else is returned, so new fields are hidden by default.
 - Write responses (`POST`, `PATCH`, `DELETE`, completion) use the same rule.
 
@@ -172,9 +172,9 @@ Protocol choice (raw JSON envelopes vs STOMP) is a Phase 2 decision with a recom
 | 200, 201, 204 | Success. `201` includes `Location`. |
 | 400 | Validation failure, with field errors. |
 | 401 | No or expired session or device token. |
-| 403 | Authenticated but not allowed (for example a child approving a redemption, a PIN is required and not unlocked, or an event write to a read-only calendar). Body `code` says which: `PIN_REQUIRED`, `ADULT_REQUIRED`, `CALENDAR_READ_ONLY`. |
+| 403 | Authenticated but not allowed (`READ_ONLY_SERIES`: an edit, delete or completion of a series created in Google; for example a child approving a redemption, a PIN is required and not unlocked, or an event write to a read-only calendar). Body `code` says which: `PIN_REQUIRED`, `ADULT_REQUIRED`, `CALENDAR_READ_ONLY`. |
 | 404 | Not found. Also used for resources the caller may not see, so existence is not leaked. |
-| 409 | Business conflict. Retryable cases: `RESYNC_REQUIRED` (client must resync), `MOVE_PENDING_DELETE` (the event has a pending delete at the provider; retry after the sync run), `SYNC_RUN_ACTIVE` (disconnect or disable is waiting for a sync run to stop; retry in a minute). |
+| 409 | Business conflict. Retryable cases: `RESYNC_REQUIRED` (client must resync), `SYNC_RUN_ACTIVE` (disconnect or disable is waiting for a sync run to stop; retry in a minute). |
 | 412 | `If-Match` does not match. Body includes the current `ETag`. |
 | 423 | Account or PIN temporarily locked. `Retry-After` is set. |
 | 429 | Rate limited. |
@@ -220,8 +220,8 @@ A child has no credential of their own. A child at a display has the **display's
 Notes:
 - "Display, no PIN set" is the same as "Display, PIN unlocked" for gated actions, because no PIN means no gate (ADR-017).
 - A display with a PIN set does not lift the gate for any caller other than an adult session.
-- Read redaction applies to every caller type (section 3.7, PRIVATE events).
-- Write redaction (section 3.7): a caller who cannot read a PRIVATE event in full cannot edit, delete or complete it, and gets the "Busy" form in write responses.
+- Read redaction applies to every caller type (section 3.7, `details_hidden` events).
+- Write redaction (section 3.7): a caller who cannot read a `details_hidden` event in full cannot edit, delete or complete it, and gets the "Busy" form in write responses.
 - Items marked "proposal" or "O-1" are for the owner. The admin role split is a proposal (DECISIONS.md, O-1).
 
 ## 7. Versioning and deprecation
