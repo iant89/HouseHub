@@ -21,9 +21,10 @@ public class HouseholdService {
     /** True if the member exists and is active. Unknown members are not active. */
     @Transactional(readOnly = true)
     public boolean isMemberActive(UUID memberId) {
-        Boolean active = jdbc.queryForObject(
+        // queryForList, not queryForObject: an unknown member must return false, not throw.
+        java.util.List<Boolean> rows = jdbc.queryForList(
                 "SELECT active FROM family_members WHERE id = ?", Boolean.class, memberId);
-        return Boolean.TRUE.equals(active);
+        return !rows.isEmpty() && Boolean.TRUE.equals(rows.get(0));
     }
 
     /** Creates the household and its first adult member. Returns the member id. */
