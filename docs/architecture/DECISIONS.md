@@ -148,6 +148,13 @@ These need the owner's decision before the related design is written. Nothing he
 - **O-28. Events in HouseHub-only calendars.** Do they also appear in Google, or only events in calendars enabled from Google? *Recommendation:* only enabled Google calendars sync in v1.
 - **O-29. Same event in two enabled calendars.** Show once or twice? *Recommendation:* store both, show once.
 
+### Permissions and final sync questions (2026-12-25 final review)
+- **O-32. Gated actions at an unlocked display.** While a display is PIN-unlocked, may a child add or edit events and tasks? *Recommendation:* yes for events and tasks; no for members or the PIN. The server cannot tell which person is at the display (API.md section 6).
+- **O-33. Claimed member on display actions.** Chore check-offs and redemption requests from a display are recorded with the member named by the child, marked *claimed*. *Recommendation:* accept for v1; approval always stays with an adult.
+- **O-34. Adult sessions on displays.** Should an adult session on a wall display keep full adult rights? *Recommendation:* no. It keeps adult rights only for a short window (O-7, 10 minutes), then drops to display rights, so approvals and sync changes need the adult's own device.
+- **O-35. Restore of a recreated series.** If a recreated series' old copy is later restored from Google's bin, HouseHub deletes it instead of importing a duplicate. *Recommendation:* accept (CALENDAR 3.5).
+- **O-36. Single-occurrence invitations.** An invitation to one occurrence stays a single event even if the whole series is shared later, which can show that occurrence twice. *Recommendation:* accept for v1; check in the Phase 4 spike.
+
 ### Design foundations (Phase 1 UI and structure)
 - **O-13. Touch targets.** *Recommendation:* 48 CSS px for display and kiosk, 44 CSS px elsewhere. See [UI_ARCHITECTURE.md](../ui/UI_ARCHITECTURE.md).
 - **O-14. Breakpoints and main display.** *Recommendation:* use the proposed table, with 2560 x 1440 at 100 percent as the main reference display.

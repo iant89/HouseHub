@@ -24,7 +24,7 @@ This document specifies the REST and real-time interface between HouseHub's appl
 |--------|-----------|
 | Adult account (web, admin, display operated by an adult) | Session cookie: `HttpOnly`, `Secure`, `SameSite=Strict`. Created by `POST /auth/login`. Expires per O-7. CSRF protection on all unsafe methods (double-submit token). The session cookie is not sent on the redirect back from Google, so the OAuth callback identifies the adult from the single-use `sync_oauth_states` row (DATABASE.md), never from the session cookie. |
 | Wall display device | Device token, sent as `Authorization: Bearer`. Issued once at pairing, stored hashed. Revocable in the admin app. |
-| Child | No login. Acts through a display device. Chore check-off requires only the device token. |
+| Child | No login. Acts through a display device, with that device's rights. The server cannot verify which person is at the device, so every member action taken from a display is recorded as *claimed*, not verified. |
 | Integration callbacks | Provider OAuth redirect to `/api/v1/sync/providers/google/callback` only. The `state` is single use, expires per O-24, and carries a PKCE verifier. The flow is bound to the browser that started it: `connect` sets a short-lived cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path` limited to the callback path, lifetime per O-24), and the callback requires it to match the state row. The callback also checks again that the account is still enabled. `connect` must therefore be called on the same host as the redirect address. |
 
 Login attempts are rate limited per account and per client address. After repeated failures the account locks for a short period (O-7).
@@ -145,6 +145,13 @@ Full resource lists are added with each module's spec in `features/`. Shape at t
 
 Child check-off of a task completion needs only the device token (ADR-017). Redemptions and approvals need an adult account (ADR-008).
 
+### 3.7 Read redaction (O-6)
+
+All read endpoints (`/calendar/events`, `/calendar/events/{id}`, `/calendar/changes`, `/calendar/snapshot`) and the WebSocket `calendar` topic apply the caller's rights on the server:
+- A PRIVATE event is returned to its creator and to adult sessions in full.
+- Every other caller receives it as "Busy": no title, description, location, participants or external attendees, and no provider links.
+- If an event becomes PRIVATE after a display has cached it, the next `/calendar/changes` item is the redacted "Busy" form, and clients must replace the cached copy.
+
 ## 4. Real-time (WebSocket)
 
 - Endpoint: `/api/v1/ws`, authenticated with the same session or device token at connect time.
@@ -165,7 +172,7 @@ Protocol choice (raw JSON envelopes vs STOMP) is a Phase 2 decision with a recom
 | 401 | No or expired session or device token. |
 | 403 | Authenticated but not allowed (for example a child approving a redemption, a PIN is required and not unlocked, or an event write to a read-only calendar). Body `code` says which: `PIN_REQUIRED`, `ADULT_REQUIRED`, `CALENDAR_READ_ONLY`. |
 | 404 | Not found. Also used for resources the caller may not see, so existence is not leaked. |
-| 409 | Business conflict. Retryable cases: `RESYNC_REQUIRED` (client must resync), `MOVE_PENDING_DELETE` (the event has a pending delete at the provider; retry after the sync run). |
+| 409 | Business conflict. Retryable cases: `RESYNC_REQUIRED` (client must resync), `MOVE_PENDING_DELETE` (the event has a pending delete at the provider; retry after the sync run), `SYNC_RUN_ACTIVE` (disconnect or disable is waiting for a sync run to stop; retry in a minute). |
 | 412 | `If-Match` does not match. Body includes the current `ETag`. |
 | 423 | Account or PIN temporarily locked. `Retry-After` is set. |
 | 429 | Rate limited. |
@@ -173,20 +180,43 @@ Protocol choice (raw JSON envelopes vs STOMP) is a Phase 2 decision with a recom
 
 ## 6. Authorisation (provisional, blocked on O-1)
 
-Only ADR-008 and ADR-017 are decided. The proposal below becomes the policy after O-1 is answered. Until then, the server enforces the rules marked "decided" and denies everything else by default.
+Only ADR-008 and ADR-017 are decided. The matrix below is the proposal for O-1. Until O-1 is answered, the server enforces only the rules marked "decided" and denies every other action by default. Every endpoint in sections 3 and 4 must have a row here before it is built.
 
-| Action | Adult account | Child (via device) | Display device, no PIN unlock |
-|--------|---------------|--------------------|------------------------------|
-| View calendar, tasks, lists | yes | yes | yes |
-| Add or edit events, tasks, members | yes | no (proposal) | no if PIN set; yes if no PIN set |
-| Check off a chore | yes | yes (decided, ADR-017) | yes (ADR-017) |
-| Approve task completion | yes | no | no |
-| Request a reward redemption | yes | yes (proposal) | yes (proposal) |
-| Approve or deny a redemption | yes (decided, ADR-008) | no | no |
-| Connect or disconnect sync, manage devices and PIN | yes | no | no |
-| Backups and audit log | yes (proposal: admin role only) | no | no |
+**Caller types.** A request comes from one of four caller types. The server knows which one from the credential presented, not from who is holding the device:
 
-Items marked "proposal" are for O-1. The admin role split is a proposal, see DECISIONS.md.
+| Caller type | Credential | Rights |
+|-------------|------------|--------|
+| Adult session on their own device | Session cookie | Adult rights, as below |
+| Adult session on a display | Session cookie on a display browser | Adult rights, but see O-34 |
+| Display, no PIN set | Device token | Display rights |
+| Display, PIN locked | Device token | Display rights, read-only for gated actions |
+| Display, PIN unlocked | Device token plus an unexpired `pin_unlocks` row | Display rights plus gated actions, for the unlock window |
+
+A child has no credential of their own. A child at a display has the **display's** rights and nothing more (decided, ADR-017 for chores). Actions taken by a child are recorded with the member named by the child, marked *claimed*.
+
+| Action | Adult session | Display, no PIN set | Display, PIN locked | Display, PIN unlocked |
+|--------|---------------|---------------------|---------------------|-----------------------|
+| View calendar, tasks, lists, notes, photos | yes | yes | yes | yes |
+| Add or edit events, tasks, members | yes | yes | no | yes |
+| Delete events, tasks, members | yes | yes | no | yes |
+| Complete an event (completion is HouseHub-only, O-19) | yes | yes | yes | yes |
+| Check off a chore (ADR-017) | yes | yes | yes | yes |
+| Request a reward redemption (proposal) | yes | yes, claimed | yes, claimed | yes, claimed |
+| Approve or deny a redemption (ADR-008) | yes | no | no | no |
+| Approve a task completion that needs approval (proposal) | yes | no | no | no |
+| Shopping, pantry, meal plan, recipe edits | yes | yes | yes | yes |
+| Upload or delete files and photos | yes | yes, upload only | no | yes |
+| Connect, disconnect or disable sync; retry failures | yes (admin, O-1) | no | no | no |
+| Manage devices, pairing and the PIN | yes (admin, O-1) | no | no | no |
+| Set or remove the PIN | yes, with current password (both set and remove, O-7) | no | no | no |
+| Backups, audit log | yes (admin, O-1) | no | no | no |
+| WebSocket `sync` topic | yes (admin) | no | no | no |
+
+Notes:
+- "Display, no PIN set" is the same as "Display, PIN unlocked" for gated actions, because no PIN means no gate (ADR-017).
+- A display with a PIN set does not lift the gate for any caller other than an adult session.
+- Read redaction applies to every caller type (section 3.3, PRIVATE events).
+- Items marked "proposal" or "O-1" are for the owner. The admin role split is a proposal (DECISIONS.md, O-1).
 
 ## 7. Versioning and deprecation
 

@@ -1,6 +1,6 @@
 # HouseHub Database Design
 
-*Status: Draft for review (Phase 1). The sync sections went through three Opus reviews; the last fixes have not been independently rechecked. An Opus recheck is required before Phase 4 implementation starts (MODEL_USAGE.md HH-0010 and the next entry). Open items are in [DECISIONS.md](DECISIONS.md), section "Open questions".*
+*Status: Draft for review (Phase 1). The sync sections went through three Opus reviews; the last fixes, including those for the final review, have not been independently rechecked. An Opus recheck is required before Phase 4 implementation starts (MODEL_USAGE.md HH-0010 and the next entry). Open items are in [DECISIONS.md](DECISIONS.md), section "Open questions".*
 
 This document defines the PostgreSQL schema for HouseHub's first version. Calendar and Google sync are specified in full because they carry the most risk. Other modules are specified at table level and are refined when their phase starts.
 
@@ -31,7 +31,7 @@ Each table has one owning module (MODULES.md). Other modules read through that m
 | `auth` | `user_accounts`, `sessions`, `password_reset_tokens` (later) |
 | `devices` | `devices`, `device_pairing_codes`, `display_pin`, `pin_unlocks` |
 | `core` | `storage_files`, `audit_log`, `idempotency_keys` |
-| `calendar` | `calendars`, `calendar_events`, `calendar_event_participants`, `calendar_revision_counters`, `sync_accounts`, `sync_oauth_states`, `sync_calendar_links`, `sync_event_links`, `sync_outbox`, `sync_quarantine`, `sync_conflicts` |
+| `calendar` | `calendars`, `calendar_events`, `calendar_event_participants`, `calendar_revision_counters`, `sync_accounts`, `sync_oauth_states`, `sync_calendar_links`, `sync_event_links`, `sync_abandoned_creates`, `sync_outbox`, `sync_quarantine`, `sync_conflicts` |
 | `tasks` | `task_definitions`, `task_completions`, `reward_items`, `reward_ledger`, `reward_redemptions` |
 | `planning` | `shopping_lists`, `shopping_items`, `pantry_items`, `recipes`, `recipe_ingredients`, `meal_plan_entries` |
 | `media` | `albums`, `album_photos` (`storage_files` holds the image) |
@@ -216,7 +216,7 @@ CREATE INDEX idempotency_keys_expiry_idx ON idempotency_keys (expires_at);
 
 `audit_log` is append-only. The database has two roles: an owner role that runs migrations and owns the tables, and a separate application role that the backend connects as. The application role gets only `SELECT` and `INSERT` on `audit_log`; because it does not own the table, it cannot grant itself more. Audit details never contain passwords, PINs, tokens or integration credentials.
 
-A purge job removes expired rows from `idempotency_keys`, `device_pairing_codes` and `sync_oauth_states`.
+A purge job removes expired rows from `idempotency_keys`, `device_pairing_codes` and `sync_oauth_states`, and `sync_abandoned_creates` rows older than the retention period (O-9).
 
 ### 3.5 Calendar (`calendar`)
 
@@ -408,7 +408,7 @@ To apply that rule, each synced event must remember **what both sides looked lik
 - `calendar_events.sync_revision` takes the same new number, but only when a synced field changes (the list is in CALENDAR.md section 3.2), or the event is deleted, restored or moved to another calendar. A change to a HouseHub-only field, such as completion or participants, does not touch it (open question O-19).
 - A local change is detected by `calendar_events.sync_revision > sync_event_links.base_revision`.
 - Every write, including applying a remote change, also increments `version`.
-- Lock order, to avoid deadlocks: calendar link locks (CALENDAR.md section 3.3; when two are needed, in ascending link id), then event rows (master before exceptions), then the counter row.
+- Lock order, to avoid deadlocks: calendar link advisory locks (CALENDAR.md section 3.3; when two are needed, in ascending link id), then all `sync_calendar_links` rows in ascending id, then `calendar_events` rows in ascending id, then the counter row. A transaction that writes an outbox or event link row locks the link rows it names first (`FOR KEY SHARE` is enough, also for user edits); a transaction that removes a link locks its row `FOR UPDATE`.
 
 ### 4.3 Sync link tables
 
@@ -426,6 +426,7 @@ CREATE TABLE sync_calendar_links (                 -- a row exists while a provi
   last_sync_at             timestamptz,
   last_sync_status         text CHECK (last_sync_status IN ('OK', 'PARTIAL', 'FAILED')),
   last_error               text,                  -- sanitised; never includes tokens
+  stop_requested_at        timestamptz,           -- disconnect, disable or delete asks a run to stop
   created_at               timestamptz NOT NULL DEFAULT now(),
   UNIQUE (sync_account_id, external_calendar_id)
 );
@@ -448,13 +449,23 @@ CREATE TABLE sync_event_links (
   UNIQUE (calendar_link_id, event_id)
 );
 CREATE INDEX sync_event_links_event_idx ON sync_event_links (event_id);
+
+CREATE TABLE sync_abandoned_creates (              -- provider ids HouseHub gave up on; a late create may still land
+  calendar_link_id    uuid REFERENCES sync_calendar_links(id) ON DELETE CASCADE,
+  external_event_id   text,                       -- single event or series master id, never an occurrence instance id
+  abandoned_at        timestamptz NOT NULL,
+  PRIMARY KEY (calendar_link_id, external_event_id)
+);
 ```
+
+- `sync_abandoned_creates` remembers ids that may still appear on the provider after HouseHub stopped tracking them. A row is written when HouseHub gives up on a `PENDING_CREATE` id or a series master id that returned 404 (deletion, move, or a new id), and for the old master id whenever a series is recreated. Giving up means that the link is removed or takes another id, or that a pending create is settled as deleted. Applying a remote deletion to a `LINKED` row, or a `DELETE` of one, keeps the link and writes no row, so remote restore still works. An abandoned id is never reused, restored or imported: a live match is deleted on the provider (CALENDAR.md section 3.3). Rows are kept for the retention period (O-9).
+- A `PENDING_CREATE` id that returns cancelled, or is found live and then deleted by HouseHub, existed on the provider. Its link becomes `LINKED` with the fetched etag (setting `base_revision` and `last_synced_at`), and no new abandoned row is written for it.
 
 - `base_revision` and `base_remote_etag` are the two snapshots that make the rule work. How they are set:
   - **After a push:** `base_revision` is the `sync_revision` read when the payload was built, not the value at the time the response arrives. An edit made during the push therefore still counts as a local change. `base_remote_etag` is the etag in the provider's response.
   - **After applying a pulled change:** `base_revision` is the `sync_revision` assigned by that apply, and `base_remote_etag` is the etag that was applied.
   - **Refreshing only the etag:** when a local deletion is waiting and the provider copy is still live, `base_remote_etag` takes the fetched etag and `base_revision` stays, so the deletion remains pending (section 4.6).
-- **Creating on the provider.** HouseHub chooses the provider event id and commits the link row as `PENDING_CREATE` before it calls the provider. A crash at any point then leaves a row that names the event that may exist remotely. `base_revision` is set when the pending id is committed and is not moved while the row is pending. Recreating a single event or a series master uses a new id, committed the same way first: the existing link row returns to `PENDING_CREATE` with the new `external_event_id`, and `remote_deleted_at` is cleared. A single occurrence of a series is never recreated; its existing provider instance is restored (CALENDAR.md section 3.5).
+- **Creating on the provider.** HouseHub chooses the provider event id and commits the link row as `PENDING_CREATE` before it calls the provider. A crash at any point then leaves a row that names the event that may exist remotely. `base_revision` is set when the pending id is committed and is not moved while the row is pending. Recreating a single event or a series master uses a new id, committed the same way first: the existing link row returns to `PENDING_CREATE` with the new `external_event_id`, and `remote_deleted_at` is cleared. Recreating a series master also removes all the series' exception links and queues its exceptions again, in the same transaction (CALENDAR.md section 3.5). A single occurrence of a series is never recreated; its existing provider instance is restored (CALENDAR.md section 3.5).
 - A deleted event is never created or recreated on the provider.
 - Whenever `remote_deleted_at` is set, `base_revision` is set in the same transaction to the event's current `sync_revision`. This includes every exception link of a deleted series, and a second local deletion of an event whose link already has `remote_deleted_at`. The one exception: if the event was restored in HouseHub while the DELETE was in flight, `base_revision` takes the `sync_revision` that was pushed, so the restore still counts as a local change.
 - A link stays after a deletion, with `remote_deleted_at` set, until the event is purged. A restored provider event then finds its local row (remote restore, section 4.6).
@@ -534,7 +545,7 @@ A side is **deleted** when:
 - locally, the event has `deleted_at` set or `occurrence_removed = true`;
 - on the provider, the event is not found (404 or 410) or is cancelled, after the lookup for a move in CALENDAR.md section 3.3.
 
-**Remote restore.** This test comes first, before the etag no-op, the equality test and the adoption of a pending create. If the link has `remote_deleted_at` set and the provider copy is live, the provider restored the event after its deletion was complete, no matter which side had deleted it:
+**Remote restore.** This test comes before the etag no-op, the equality test and the adoption of a pending create; only the check against `sync_abandoned_creates` comes earlier. If the link has `remote_deleted_at` set and the provider copy is live, the provider restored the event after its deletion was complete, no matter which side had deleted it. Before any restore, `getEvent` must confirm that the copy is live now; a listed item alone is not enough. An exception is restored only if its series master is live in HouseHub and on the provider, so the master is processed first. Then:
 - If the event is deleted in HouseHub, or has no local change since (`L` is false), apply the provider state, clear `deleted_at` (or `occurrence_removed`) and `remote_deleted_at`, mark the link `LINKED`, set both snapshots as for any applied change, and remove any outbox row for the event on this link. No conflict is recorded.
 - If the event is live in HouseHub and `L` is true (it was also restored here), both sides changed: clear `remote_deleted_at`, set `base_remote_etag` to the fetched etag, mark the link `LINKED` (setting `last_synced_at`), keep `base_revision` and push HouseHub's values. Record `HOUSEHOLD_EDIT_WON` if the synced fields differ.
 
@@ -554,7 +565,7 @@ A deleted local side and a live provider copy are never equal, even if their syn
 | unchanged | changed | apply remote change (or tombstone it, if remote was deleted) |
 | edited | edited | HouseHub wins: push local state, record `HOUSEHOLD_EDIT_WON` |
 | deleted, `remote_deleted_at` NULL | edited | HouseHub wins: delete remote, record `HOUSEHOLD_DELETE_WON` (see the rule above). Open question O-10. |
-| edited | deleted | HouseHub wins: recreate remote from local (for one occurrence, restore the existing instance), record `REMOTE_RECREATED`. Open question O-11. |
+| edited | deleted | HouseHub wins: recreate remote from local (for one occurrence of a live series, restore the existing instance; for a series master, CALENDAR.md section 3.5), record `REMOTE_RECREATED`. Open question O-11. |
 | deleted | deleted | set `remote_deleted_at` and `base_revision` (section 4.3), keep tombstone until purge |
 | single event deleted, `remote_deleted_at` set (deleted in HouseHub or on the provider) | live again | remote restore |
 | series deleted, `remote_deleted_at` set (deleted in HouseHub or on the provider) | master live again | remote restore of the master, then of its exceptions (CALENDAR.md section 3.5) |
@@ -574,6 +585,8 @@ Events with a pending `MOVE` (`PENDING` or `FAILED`), and every row of a series 
 6. No provider HTTP call is made inside a database transaction.
 7. A provider event that HouseHub creates has its link committed before the call.
 8. A locally deleted event is never created, recreated or restored on the provider.
+9. An id in `sync_abandoned_creates` is never reused, restored or imported.
+10. A cancelled or missing instance is a removed occurrence only if its series master is live on the provider.
 
 ## 5. Offline support (ADR-013)
 
@@ -589,4 +602,4 @@ No grants for household roles are designed yet. The only database grant fixed so
 - Migration tests run against an empty database and a database with seed data (Phase 2).
 - Constraint tests cover: timing check (including zero length), recurrence exception rules, the `NULLS NOT DISTINCT` keys, pending-link nullability, outbox uniqueness, single use of pairing codes and OAuth states, and that `audit_log` rejects UPDATE and DELETE from the application role.
 - Sync tests cover every row of the table in section 4.6 and of the move table (CALENDAR.md section 3.6), plus the invariants in 4.7 (Phase 4 gate).
-- Constraint tests also cover `calendar_events_master_fk`: an exception in another calendar is rejected, and a whole series can change calendar in one transaction.
+- Constraint tests also cover the `sync_abandoned_creates` primary key and cascade, and `calendar_events_master_fk`: an exception in another calendar is rejected, and a whole series can change calendar in one transaction.

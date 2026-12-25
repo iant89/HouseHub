@@ -17,8 +17,8 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 | Model | Assignments | Escalations | Reviews |
 |-------|-------------|-------------|---------|
 | Haiku 5.5 | 3 (HH-0001, HH-0004 in part, HH-0005) | 0 | 0 |
-| Sonnet 5.6 | 3 (HH-0007, HH-0009, HH-0011) | 0 | 0 |
-| Opus 5.6 | 7 (HH-0002, HH-0003, HH-0006, HH-0008, HH-0010, HH-0012) | 0 | 6 (5 complete, 1 pending) |
+| Sonnet 5.6 | 4 (HH-0007, HH-0009, HH-0011, HH-0013) | 0 | 0 |
+| Opus 5.6 | 7 (HH-0002, HH-0003, HH-0006, HH-0008, HH-0010, HH-0012) | 0 | 6 (6 complete; recheck of HH-0013 edits not yet assigned) |
 
 ## Assignment History
 
@@ -195,12 +195,27 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Task: Final review of DATABASE.md, CALENDAR.md, API.md sync parts and the permission matrix, after HH-0011
 - Reason: CODE_REVIEW_POLICY.md requires Opus review of sync and schema design; coordinator asked for it before Phase 4 planning
 - Files/Modules: as HH-0004, read only
-- Status: STARTED
+- Status: COMPLETED (review-only)
 - Escalated: No
 - Previous Model: None
 - Escalation Reason: None
-- Outcome: Pending
-- Review Status: Pending
+- Outcome: CHANGES REQUIRED (1 critical: recreating a series destroys exceptions, C1; 3 major: late create after delete or move, move in Google swallowing a local edit, restore on unconfirmed data; 2 major on permissions: child and display rights not enforceable, PRIVATE not redacted on reads).
+- Review Status: Findings applied through HH-0013 (sync: DATABASE and CALENDAR; permissions: API). Opus recheck of the HH-0013 edits required before Phase 4 code. Not yet run.
+
+### Assignment: HH-0013
+- Date: 2026-12-25
+- Thread: SONNET 5.6: Fix Final Review Sync Findings
+- Agent Role: Technical Reviewer / Integration (sync logic)
+- Model: Sonnet 5.6 (subagent, model set to sonnet)
+- Task: Apply HH-0012 findings C1, M1, M2, M3 and minor items to DATABASE.md and CALENDAR.md
+- Reason: Sync logic is Sonnet's per AGENT_ROLES.md
+- Files/Modules: `docs/architecture/DATABASE.md`, `docs/features/CALENDAR.md`
+- Status: COMPLETED
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Fixes written with named tests (not executed; documentation only). DDL loads on PostgreSQL 16 with a stub. New table sync_abandoned_creates and column sync_calendar_links.stop_requested_at. Google behaviour assumptions listed for the Phase 4 spike. API.md permission matrix and redaction rewritten by the Project Lead (section 6 and 3.7).
+- Review Status: Opus recheck of these edits required before Phase 4 code
 
 ## Escalation History
 
