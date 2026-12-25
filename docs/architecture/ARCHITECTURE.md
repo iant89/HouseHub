@@ -17,7 +17,7 @@ Target host: **Ubuntu Server** (ADR-003), with Nginx in front and PostgreSQL as 
 | Backend | Java 21, Spring Boot, Spring Security, Spring Data JPA, Hibernate | REST plus WebSocket |
 | Database | PostgreSQL | Schema managed by Flyway |
 | Document work | Tesseract OCR, Apache Tika | Deferred (see Roadmap, Magic Import) |
-| Calendar | iCalendar, CalDAV | Google and Microsoft: see DECISIONS, open question |
+| Calendar | iCalendar, CalDAV, Google (two-way, ADR-009) | Microsoft 365 timing: see DECISIONS, open question 2 |
 | Web server | Nginx | Reverse proxy and static hosting |
 | Local LLM | Optional, not selected | Deferred (ADR-007) |
 
@@ -85,7 +85,7 @@ All apps consume `packages/homehub-ui`. They share the API client, not the UI st
 These are tracked in [DECISIONS.md](DECISIONS.md) and must be settled before Phase 2:
 
 - Docker versus a plain systemd install (PROMPT.md requires no Docker; the owner has said a container would be ideal).
-- Whether HouseHub's own calendar is the source of truth, synced out to Google Calendar.
-- Account and role model: who has a login, and what each role can do.
+- Calendar conflict resolution between HouseHub and Google (two-way sync is decided, ADR-009; see DECISIONS, open question 2).
+- Account and role model: adults log in, children have passwordless profiles, and the wall display has an optional parent PIN (ADR-008). Exact permissions are open (DECISIONS, open question 3).
 - Offline behaviour and sync strategy (open question 7).
 - Node, PostgreSQL, and Ubuntu Server versions (open question 6).

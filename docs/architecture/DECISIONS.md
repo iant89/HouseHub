@@ -42,13 +42,25 @@ Decision log. Each entry records the decision, its source, and alternatives cons
 - **Decision:** Email import, OCR-based document scanning, and the local AI model are deferred until after the first version.
 - **Source:** Owner, in project thread.
 
+### ADR-008: Account and role model
+- **Date:** 2026-12-25
+- **Decision:** Adults have logins. Children have profiles without passwords. The wall display is open, with an optional 4-digit parent PIN that locks changes to events and tasks. Reward redemptions need a parent's approval. Based on the Skylight model, as proposed by the coordinator.
+- **Source:** Owner, in project thread ("Sounds good to me", replying to the proposal).
+- **Still open:** the exact role list and permissions beyond this, and whether the PIN covers adding, editing, or both.
+
+### ADR-009: Two-way Google Calendar sync
+- **Date:** 2026-12-25
+- **Decision:** HouseHub syncs with Google Calendar in both directions.
+- **Source:** Owner, in project thread (same reply as ADR-008).
+- **Still open:** which side wins a conflict, and whether Google sync is in the first version.
+
 ## Open questions
 
 These need the owner's decision before the related design is written. Nothing here is assumed.
 
 1. **Docker or plain install.** PROMPT.md section 8 says the app must be installable without Docker. The owner said a Docker container "would be ideal" on Ubuntu Server. Which is required: plain systemd install with Docker optional, or a Docker-first deployment?
-2. **Calendar source of truth.** Is HouseHub's own calendar the master copy, with changes pushed out to Google (and optionally Microsoft and CalDAV)? Or does Google remain the master, with HouseHub as a view? Also open: one-way or two-way Google sync, whether it is in the first version, and whether and when Microsoft 365 is included.
-3. **Account and role model.** The owner asked how the Skylight Calendar product handles logins, children, and permissions. The coordinator has posted its findings and a proposal in the project chat; the owner has not decided. Open points: do children need passwords; is there a wall-display PIN; which actions need a parent's approval; which roles exist?
+2. **Calendar sync details.** Which side wins a conflict between HouseHub and Google? Is Google sync in the first version? Are Microsoft 365 and CalDAV included, and if so, when? (Two-way Google sync is decided, ADR-009.)
+3. **Role list details.** Confirm whether the parent PIN covers adding, editing, or both, and what other permissions exist beyond ADR-008.
 4. **Model identifiers.** PROMPT.md specifies Haiku 5.5, Sonnet 5.6 and Opus 5.6. The owner listed 5.5 and 5.6 for all three. Confirm which versions to use and whether falling back to the other version is allowed. Sonnet 5.6 has not been confirmed available.
 5. **PROMPT.md location.** `PROMPT.md` is a Markdown file in the repository root, which PROMPT.md section 13 does not allow. It was not moved, because the owner has not decided. Should it move to `docs/` (for example `docs/agents/MASTER_PROMPT.md`), or stay as the one allowed exception, like README.md?
 6. **Platform versions.** Node, PostgreSQL, and Ubuntu Server versions are not specified. Propose them, or name them.
