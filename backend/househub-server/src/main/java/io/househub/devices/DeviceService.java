@@ -70,7 +70,10 @@ public class DeviceService {
         Instant now = clock.instant();
         List<java.util.Map<String, Object>> rows = jdbc.queryForList(
                 "SELECT id, household_id, device_name, device_kind FROM device_pairing_codes"
-                        + " WHERE code_hash = ? AND used_at IS NULL AND expires_at > ? FOR UPDATE",
+                        + " WHERE code_hash = ? AND used_at IS NULL AND expires_at > ?"
+                        + " AND EXISTS (SELECT 1 FROM user_accounts ua JOIN family_members fm ON fm.id = ua.member_id"
+                        + "   WHERE ua.id = device_pairing_codes.created_by_account_id AND ua.is_admin AND fm.active)"
+                        + " FOR UPDATE",
                 SessionTokens.hash("pair:" + normalise(code)), java.sql.Timestamp.from(now));
         if (rows.isEmpty()) {
             throw new PairingCodeInvalidException();

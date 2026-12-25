@@ -84,7 +84,7 @@ public class DevicesController {
     /** Exchanges a pairing code for a device token. Unauthenticated, so it is rate limited per address. */
     @PostMapping("/pair")
     public ResponseEntity<?> pair(@Valid @RequestBody PairRequest body, HttpServletRequest request) {
-        long wait = rateLimiter.retryAfterSeconds(request.getRemoteAddr());
+        long wait = rateLimiter.retryAfterSeconds("pair", request.getRemoteAddr());
         if (wait > 0) throw new RateLimitedException(wait);
         DeviceService.PairedDevice paired = devices.exchange(body.code());
         return ResponseEntity.status(HttpStatus.CREATED).header(HttpHeaders.CACHE_CONTROL, "no-store")

@@ -166,6 +166,16 @@ class PairingFlowTest {
     }
 
     @Test
+    void aCodeStopsWorkingWhenItsAdminIsDeactivated() throws Exception {
+        seedHousehold("ian", true);
+        Cookie session = signIn("ian");
+        String code = createCode(session);
+        jdbc.update("UPDATE family_members SET active = false");
+        MvcResult r = pair(code);
+        assertThat(r.getResponse().getStatus()).isEqualTo(400);
+    }
+
+    @Test
     void aWrongCodeIsRefusedWithoutEchoingIt() throws Exception {
         MvcResult r = pair("ZZZZZ-ZZZZZ");
         assertThat(r.getResponse().getStatus()).isEqualTo(400);
