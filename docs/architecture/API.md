@@ -199,7 +199,8 @@ A child has no credential of their own. A child at a display has the **display's
 | Action | Adult session | Display, no PIN set | Display, PIN locked | Display, PIN unlocked |
 |--------|---------------|---------------------|---------------------|-----------------------|
 | View calendar, tasks, lists, notes, photos | yes | yes | yes | yes |
-| Add or edit events and tasks | yes | yes | no | yes |
+| Add or edit events (parents only, O-32) | yes | no (children do not add events) | no | yes, by a parent who holds the PIN |
+| Add or edit tasks | yes | yes | no | yes |
 | Delete events and tasks | yes | yes | no | yes |
 | Add, edit or delete members (adult only, O-32) | yes (admin) | no | no | no |
 | Create, edit or delete calendars; edit household name and time zone | yes (admin) | no | no | no |
