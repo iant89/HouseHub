@@ -29,6 +29,8 @@ Phase 1, Discovery and Architecture: **IN PROGRESS**. Remaining design work is i
 
 ## Blocked
 
+- **Google sync: DRAFT design, must not be built.** Sync rules in DATABASE.md section 4 and CALENDAR.md section 3 are a draft. No sync code until the Google test-calendar spike records its results and an Opus check passes (ROADMAP.md, Phase 4 gate).
+
 - Authorisation parts of the database and API design: waiting on O-1 (other role permissions).
 - Google sync implementation: waiting on O-26 (how Google sign-in reaches the server) before Phase 4.
 - Phase 2 start: waiting on owner approval of the Phase 1 designs and O-2 (exact version numbers).

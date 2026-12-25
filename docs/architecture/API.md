@@ -27,7 +27,7 @@ This document specifies the REST and real-time interface between HouseHub's appl
 | Child | No login. Acts through a display device, with that device's rights. The server cannot verify which person is at the device, so every member action taken from a display is recorded as *claimed*, not verified. |
 | Integration callbacks | Provider OAuth redirect to `/api/v1/sync/providers/google/callback` only. The `state` is single use, expires per O-24, and carries a PKCE verifier. The flow is bound to the browser that started it: `connect` sets a short-lived cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, `Path` limited to the callback path, lifetime per O-24), and the callback requires it to match the state row. The callback also checks again that the account is still enabled. `connect` must therefore be called on the same host as the redirect address. |
 
-A sign-in made from a paired display sends the display's device token. The server then sets `device_id` and `adult_rights_until` on the session to sign-in plus 10 minutes (O-34). The window is fixed and not extended by activity. After it, the session has display rights only, including "Busy" redaction, and clients must drop cached full copies of hidden events. On an adult's own device both fields stay empty. A display sign-in without the device token cannot be detected as one.
+If a request carries both a session cookie and a device token, the session is used while it is valid and its `adult_rights_until` has not passed; otherwise the device token applies. A sign-in made from a paired display sends the display's device token. The server then sets `device_id` and `adult_rights_until` on the session to sign-in plus 10 minutes (O-34). The window is fixed and not extended by activity. After it, the session has display rights only, including "Busy" redaction, and clients must drop cached full copies of hidden events. On an adult's own device both fields stay empty. A display sign-in without the device token cannot be detected as one.
 
 Login attempts are rate limited per account and per client address. After repeated failures the account locks for a short period (O-7).
 
@@ -153,7 +153,7 @@ All read endpoints (`/calendar/events`, `/calendar/events/{id}`, `/calendar/chan
 - An event with `details_hidden` false is returned in full to every caller.
 - Every other caller receives a `details_hidden` event as "Busy": no title, description, location, participants or external attendees, and no provider links.
 - Adult sessions always receive full details. If an event's `details_hidden` changes after a display has cached it, the next `/calendar/changes` item is the form the display may see, and clients must replace the cached copy.
-- The "Busy" form is an allow list: `eventId`, `calendarId`, timing, `status`, `revision`, `deleted` (boolean), `occurrenceRemoved`, `occurrenceStart` and `isException`. Nothing else is returned, so new fields are hidden by default. The deletion fields let a display remove an event it still shows.
+- The "Busy" form is an allow list: `eventId`, `calendarId`, `seriesMasterId` (for exceptions and removed occurrences), timing (for a master, including its recurrence lines), `status`, `revision`, `deleted` (boolean), `occurrenceRemoved`, `occurrenceStart` and `isException`. Nothing else is returned, so new fields are hidden by default. The deletion fields let a display remove an event it still shows.
 - Write responses (`POST`, `PATCH`, `DELETE`, completion) use the same rule.
 
 ## 4. Real-time (WebSocket)

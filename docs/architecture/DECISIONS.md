@@ -142,7 +142,7 @@ These need the owner's decision before the related design is written. Nothing he
 - **O-24. Lifetime of pairing codes and OAuth states.** *Recommendation:* 10 minutes each, single use.
 - **O-25. Moving an event across accounts or to a local calendar.** *Obsolete 2026-12-25: one house calendar, so no cross-account moves.* This deletes it from the old Google calendar and loses guests and the meeting link. *Recommendation:* accept, with a confirmation prompt.
 - **O-26. How Google sign-in reaches the server.** *Owner: one household Google account owning the house calendar (agreed 2026-12-25). Still open: redirect method (loopback or SSH tunnel, to verify in the spike) and the 7-day expiry for apps in Testing.* *Owner proposal 2026-12-25: one Google account for the household, owned by a household Google account, with one shared calendar used by all users. Under analysis (see below). The redirect method is still open.* Google requires an HTTPS redirect address on a domain (localhost is the only exception), so a LAN address will not work. Do you have a domain you control with HTTPS, and will you create your own Google Cloud project? *Recommendation:* yes to both. Localhost is a one-time fallback. Also note that apps in Google's "Testing" status get refresh tokens that expire after 7 days. The OAuth callback cookie is tied to the browser that starts sign-in, so sign-in must start on the same host as the redirect address; a localhost fallback therefore only works from that computer. Needed before Phase 4.
-- **O-30. Series deleted on Google while HouseHub edited one occurrence.** Keep that occurrence as a single event? *Recommendation:* yes, with a new iCalendar UID, so it is not lost (matches O-23).
+- **O-30. Series deleted on Google while HouseHub edited one occurrence.** *Obsolete under the simplified model: a Google deletion of a HouseHub series is not a Google edit, and series are one-way.*
 - **O-31. Event moved in HouseHub while Google edited or deleted it.** *Recommendation:* the move and HouseHub's values win. If Google deleted the event, it is recreated in the new calendar.
 - **O-27. Reminders, invitations and attachments.** MASTER_PROMPT section 10 lists them as calendar features. CALENDAR.md moves them to later. *Recommendation:* later for invitations and attachments; confirm reminders separately.
 - **O-28. Events in HouseHub-only calendars.** *Obsolete 2026-12-25: one house calendar is synced.* Do they also appear in Google, or only events in calendars enabled from Google? *Recommendation:* only enabled Google calendars sync in v1.
@@ -167,11 +167,11 @@ These need the owner's decision before the related design is written. Nothing he
 
 ### Open questions from the simplified design (2026-12-25)
 - **O-38. Google private events.** Should a Google event marked private import as `details_hidden`? *Recommendation:* yes, set once on first import.
-- **O-39. Hiding details on Google-made series.** Can an adult hide details on a series created in Google, which is otherwise read-only? *Recommendation:* yes, toggling that flag only.
-- **O-40. Who changes details_hidden.** *Recommendation:* any adult session. Still open.
-- **O-41. Google-side single occurrence edits of HouseHub series.** Should HouseHub restore a Google edit to one occurrence of a HouseHub series that has no HouseHub exception? *Recommendation:* restore it, so HouseHub wins; accepting the difference is the simpler option.
+- **O-39. Hiding details on Google-made series.** *Default 2026-12-25 (coordinator): yes, within HouseHub only; nothing is written to Google for it.*
+- **O-40. Who changes details_hidden.** *Recommendation:* any adult session. Still open (the documents say the creator and adults on Google series; to be aligned once answered).
+- **O-41. Google-side single occurrence edits of HouseHub series.** *Agreed 2026-12-25: HouseHub's version is restored on Google and the overwrite is recorded (see "Sync model decisions").*
 - **O-42. "This and following" done in Google on a HouseHub series.** Later occurrences may show twice. *Recommendation:* accept for v1 and check in the spike.
-- **O-43. Origin of a single event that becomes a series.** It takes the origin of the side that added the repeat. *Recommendation:* as written.
+- **O-43. Origin of a single event that becomes a series.** *Decided by default 2026-12-25 (coordinator): origin changes only when the repeat is added on the other side, or on disconnect with keep. See "Sync model decisions".*
 
 ### Permissions and final sync questions (2026-12-25 final review)
 - **O-32. Who adds events.** *Answered 2026-12-25 (owner): just parents.* Children do not add or edit events. ADR-017 stands as written (the PIN gates adding and editing; chores need no PIN). The server cannot tell a parent from a child at an unlocked display, so this rule relies on the PIN staying with parents (API.md section 6).

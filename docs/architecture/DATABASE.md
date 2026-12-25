@@ -332,7 +332,7 @@ Notes on the calendar model:
 - **Hidden details.** `details_hidden` is set by the event's creator. An adult may also change it on a Google-created series; that change stays in HouseHub and nothing is written to Google. When it is true, callers without adult rights get the "Busy" form (CALENDAR.md section 2). An occurrence is hidden if its own row or its master has the flag. It does not affect what is pushed to Google.
   - Changing it on a master bumps `revision` on every exception of the series in the same transaction, so that each one is sent again in the delta.
   - A split made in HouseHub copies every HouseHub-only field to the new master, `details_hidden` included.
-  - When "This and following" done in Google splits a hidden series, the imported new series takes `details_hidden` from the old one (CALENDAR.md section 3.5).
+  - When "This and following" done in Google splits a hidden series, the imported new series takes `details_hidden` from the old one (CALENDAR.md section 3.5). Provisional: if the old series cannot be linked, the new one is imported hidden and an adult is told.
 - **Uniqueness.** `calendar_events_occurrence_key` allows one master or single event per `ical_uid` in a calendar, and one exception per occurrence. A new exception for an occurrence that already has a tombstoned row revives that row. A provider item that returns under a new id with the same `ical_uid` also reuses its tombstoned row (CALENDAR.md section 3.3).
 - **Same calendar.** `calendar_events_master_fk` keeps every exception in its master's calendar. An event's `calendar_id` never changes in version one; a request to change it is rejected.
 - **Time zones.** Timed events store UTC instants plus their zones (`start_tz`, `end_tz`) so recurrences keep local wall-clock time across daylight saving changes. O-8 asks whether one household zone is enough.
@@ -592,6 +592,8 @@ A remote restore of an event that is deleted in HouseHub, or has no local change
 | deleted or occurrence removed | deleted | set `remote_deleted_at` |
 | live, no exception row for the occurrence | that instance edited (differs from what the series gives) | record `HOUSEHOLD_EDIT_WON` on the master and restore HouseHub's version with the series push (CALENDAR.md section 3.5) |
 | live, no exception row for the occurrence | that instance cancelled | record `REMOTE_RECREATED` on the master and restore the instance in the same way |
+| master deleted in HouseHub, series DELETE pending | any instance | ignore; the pending DELETE stands (CALENDAR.md section 3.3) |
+| master is now a single event in HouseHub | any instance | ignore; no series rules apply (CALENDAR.md section 3.3) |
 
 **Series created in Google** (pull only). HouseHub cannot have a local change, so every Google change, deletion, cancelled instance and restore is applied, and no conflict is recorded. A cancelled instance becomes a removed occurrence. A deleted master tombstones the master and its exceptions. A restore is applied only after `getEvent` confirms that the copy is live, the master before its exceptions.
 
