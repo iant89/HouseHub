@@ -1,0 +1,16 @@
+body {
+  margin: 0;
+  font-family: var(--hh-font-family);
+  font-size: var(--hh-font-size-body);
+  color: var(--hh-color-text);
+  background: var(--hh-color-surface-muted);
+}
+
+.hh-shell {
+  padding: var(--hh-space-6);
+}
+
+.hh-title {
+  font-size: var(--hh-font-size-title);
+  margin: 0 0 var(--hh-space-4);
+}
