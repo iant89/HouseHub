@@ -96,8 +96,3 @@ These need the owner's decision before the related design is written. Nothing he
 1. **Google sync timing.** Is Google Calendar sync part of the first version, or added after HouseHub's own calendar works?
 2. **Role list details.** Confirm whether the parent PIN covers adding, editing, or both, and what other permissions exist beyond ADR-008.
 3. **Platform versions.** Node, PostgreSQL, and Ubuntu Server versions are not specified. Propose them, or name them.
-4. **Model identifiers.** PROMPT.md specifies Haiku 5.5, Sonnet 5.6 and Opus 5.6. The owner listed 5.5 and 5.6 for all three. Confirm which versions to use and whether falling back to the other version is allowed. Sonnet 5.6 has not been confirmed available.
-5. **PROMPT.md location.** `PROMPT.md` is a Markdown file in the repository root, which PROMPT.md section 13 does not allow. It was not moved, because the owner has not decided. Should it move to `docs/` (for example `docs/agents/MASTER_PROMPT.md`), or stay as the one allowed exception, like README.md?
-6. **Platform versions.** Node, PostgreSQL, and Ubuntu Server versions are not specified. Propose them, or name them.
-7. **Offline behaviour.** When a display or phone cannot reach the HouseHub server, is viewing enough, or must people also be able to make changes that sync later?
-8. **Technical names.** PROMPT.md uses `homehub-*` for directories and packages. Should these follow ADR-005 and become `househub-*`?
