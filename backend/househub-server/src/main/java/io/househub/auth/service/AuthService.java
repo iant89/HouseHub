@@ -85,14 +85,27 @@ public class AuthService {
     }
 
     /**
-     * True when the account exists, is enabled and the password matches. Used to confirm a sensitive change.
-     * Not counted against the account lock yet; the per-address limit on the callers applies (ADR-026 follow-up).
+     * Confirms the account's password before a sensitive change. A wrong password counts towards the same lock as
+     * sign-in, and a locked account is refused. Failures are saved, so the caller must not roll back on a false result.
      */
-    public boolean verifyPassword(UUID accountId, String rawPassword) {
-        return accounts.findById(accountId)
-                .filter(UserAccount::isEnabled)
-                .map(acc -> hasher.matches(rawPassword, acc.getPasswordHash()))
-                .orElse(false);
+    @Transactional(noRollbackFor = AccountLockedException.class)
+    public boolean confirmPassword(UUID accountId, String rawPassword) {
+        Instant now = clock.instant();
+        Optional<UserAccount> found = accounts.findForUpdateById(accountId);
+        if (found.isEmpty()) {
+            return false;
+        }
+        UserAccount account = found.get();
+        if (account.isLockedAt(now)) {
+            long seconds = Duration.between(now, account.getLockedUntil()).toSeconds();
+            throw new AccountLockedException(Math.max(1, seconds));
+        }
+        boolean matches = account.isEnabled() && hasher.matches(rawPassword, account.getPasswordHash());
+        if (!matches) {
+            account.recordFailure(now, properties.maxFailedLogins(), properties.lockoutMinutes());
+            accounts.saveAndFlush(account);
+        }
+        return matches;
     }
 
     /** True when the account is enabled, is an admin, and its member is still active. Used by other modules. */

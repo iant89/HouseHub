@@ -118,6 +118,12 @@ class PinFlowTest {
         return builder.cookie(csrf).header("X-CSRF-Token", csrf.getValue());
     }
 
+    private org.springframework.test.web.servlet.ResultActions unlock(String deviceId, String token, String pin) throws Exception {
+        return mvc.perform(withCsrf(post("/api/v1/devices/" + deviceId + "/pin-unlock"))
+                .header("Authorization", "Bearer " + token)
+                .contentType("application/json").content("{\"pin\":\"" + pin + "\"}"));
+    }
+
     private DeviceService.DevicePrincipal principal(String deviceId, UUID household) {
         return new DeviceService.DevicePrincipal(UUID.fromString(deviceId), household, "DISPLAY");
     }
@@ -147,7 +153,7 @@ class PinFlowTest {
     }
 
     @Test
-    void aNonAdminCannotSetThePin() throws Exception {
+    void anyAdultCanSetThePinWithTheirOwnPassword() throws Exception {
         seedAdmin("ian", true);
         seedAdmin("kim", false);
         Cookie session = signIn("kim");
@@ -155,8 +161,78 @@ class PinFlowTest {
         mvc.perform(put("/api/v1/household/display-pin").cookie(session, csrf).header("X-CSRF-Token", csrf.getValue())
                         .contentType("application/json")
                         .content("{\"currentPassword\":\"" + PASSWORD + "\",\"pin\":\"" + PIN + "\"}"))
-                .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("ADMIN_REQUIRED"));
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
+    void fiveWrongCurrentPasswordsLockTheAccount() throws Exception {
+        seedAdmin("ian", true);
+        Cookie session = signIn("ian");
+        for (int i = 0; i < 5; i++) {
+            mvc.perform(withCsrf(put("/api/v1/household/display-pin").cookie(session))
+                            .contentType("application/json")
+                            .content("{\"currentPassword\":\"wrong password\",\"pin\":\"" + PIN + "\"}"))
+                    .andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("PASSWORD_INCORRECT"));
+        }
+        mvc.perform(withCsrf(put("/api/v1/household/display-pin").cookie(session))
+                        .contentType("application/json")
+                        .content("{\"currentPassword\":\"" + PASSWORD + "\",\"pin\":\"" + PIN + "\"}"))
+                .andExpect(status().isLocked())
+                .andExpect(header().exists("Retry-After"))
+                .andExpect(jsonPath("$.code").value("ACCOUNT_LOCKED"));
+    }
+
+    @Test
+    void aCorrectPinResetsTheWrongPinCount() throws Exception {
+        seedAdmin("ian", true);
+        Cookie session = signIn("ian");
+        setPin(session, PASSWORD, PIN);
+        String paired = pairDisplay(session);
+        String deviceId = JsonPath.read(paired, "$.deviceId");
+        String token = JsonPath.read(paired, "$.token");
+        for (int i = 0; i < 4; i++) {
+            unlock(deviceId, token, "0000").andExpect(status().isUnauthorized());
+        }
+        unlock(deviceId, token, PIN).andExpect(status().isOk());
+        for (int i = 0; i < 4; i++) {
+            unlock(deviceId, token, "0000").andExpect(status().isUnauthorized());
+        }
+    }
+
+    @Test
+    void tasksNeedNoUnlockUntilAPinIsSetAndEventsAlwaysDo() throws Exception {
+        UUID household = seedAdmin("ian", true);
+        Cookie session = signIn("ian");
+        String paired = pairDisplay(session);
+        String deviceId = JsonPath.read(paired, "$.deviceId");
+        String token = JsonPath.read(paired, "$.token");
+        DeviceService.DevicePrincipal device = principal(deviceId, household);
+        assertThat(pins.mayEditTasks(device)).isTrue();
+        assertThat(pins.mayEditEventsAndMembers(device)).isFalse();
+
+        setPin(session, PASSWORD, PIN);
+        assertThat(pins.mayEditTasks(device)).isFalse();
+        unlock(deviceId, token, PIN).andExpect(status().isOk());
+        assertThat(pins.mayEditTasks(device)).isTrue();
+        assertThat(pins.mayEditEventsAndMembers(device)).isTrue();
+    }
+
+    @Test
+    void anEndedUnlockDoesNotCountAndIsPurgedOnTheNextUnlock() throws Exception {
+        UUID household = seedAdmin("ian", true);
+        Cookie session = signIn("ian");
+        setPin(session, PASSWORD, PIN);
+        String paired = pairDisplay(session);
+        String deviceId = JsonPath.read(paired, "$.deviceId");
+        String token = JsonPath.read(paired, "$.token");
+        unlock(deviceId, token, PIN).andExpect(status().isOk());
+        jdbc.update("UPDATE pin_unlocks SET expires_at = now() - interval '1 minute'");
+        assertThat(pins.mayEditEventsAndMembers(principal(deviceId, household))).isFalse();
+        unlock(deviceId, token, PIN).andExpect(status().isOk());
+        Integer rows = jdbc.queryForObject("SELECT count(*) FROM pin_unlocks WHERE device_id = ?", Integer.class,
+                UUID.fromString(deviceId));
+        assertThat(rows).isEqualTo(1);
     }
 
     @Test

@@ -62,6 +62,13 @@ public class DevicesErrorHandler {
                 .body(problem(HttpStatus.LOCKED, "PIN_LOCKED", "Too many wrong PINs. Try again later").getBody());
     }
 
+    @ExceptionHandler(io.househub.auth.error.AccountLockedException.class)
+    public ResponseEntity<ProblemDetail> accountLocked(io.househub.auth.error.AccountLockedException e) {
+        return ResponseEntity.status(HttpStatus.LOCKED)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(e.getRetryAfterSeconds()))
+                .body(problem(HttpStatus.LOCKED, "ACCOUNT_LOCKED", "The account is locked. Try again later").getBody());
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ProblemDetail> invalid() {
         return problem(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED", "The request is not valid");

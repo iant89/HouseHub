@@ -15,6 +15,11 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, UUID> 
     @Query("select a from UserAccount a where lower(a.username) = lower(:username)")
     Optional<UserAccount> findForSignInByUsername(@Param("username") String username);
 
+    /** Locks one account row for the rest of the transaction, for checks that count against the account lock. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select a from UserAccount a where a.id = :id")
+    Optional<UserAccount> findForUpdateById(@Param("id") UUID id);
+
     boolean existsByAdminTrue();
 
 }

@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Household display PIN (ADR-017, O-7). Only the admin sets or removes it, and only after confirming the current password.
+ * Household display PIN (ADR-017, O-7, O-1). Any adult sets or removes it, after confirming their current password.
  * A display unlocks with the PIN for 10 minutes; five wrong PINs lock unlocking for 15 minutes.
  */
 @Service
@@ -63,25 +63,23 @@ public class PinService {
         this.clock = clock;
     }
 
-    @Transactional
-    public void setPin(Caller admin, String currentPassword, String newPin) {
-        DeviceService.requireAdmin(admin);
-        requirePassword(admin, currentPassword);
-        UUID household = householdOf(admin);
+    @Transactional(noRollbackFor = PasswordIncorrectException.class)
+    public void setPin(Caller caller, String currentPassword, String newPin) {
+        requirePassword(caller, currentPassword);
+        UUID household = householdOf(caller);
         Instant now = clock.instant();
         jdbc.update("INSERT INTO display_pin (household_id, pin_hash, failed_attempts, locked_until, set_by_account_id, updated_at)"
                         + " VALUES (?, ?, 0, NULL, ?, ?)"
                         + " ON CONFLICT (household_id) DO UPDATE SET pin_hash = EXCLUDED.pin_hash, failed_attempts = 0,"
                         + " locked_until = NULL, set_by_account_id = EXCLUDED.set_by_account_id, updated_at = EXCLUDED.updated_at",
-                household, hasher.hash(newPin), admin.accountId(), java.sql.Timestamp.from(now));
+                household, hasher.hash(newPin), caller.accountId(), java.sql.Timestamp.from(now));
         expireUnlocks(household);
     }
 
-    @Transactional
-    public void removePin(Caller admin, String currentPassword) {
-        DeviceService.requireAdmin(admin);
-        requirePassword(admin, currentPassword);
-        UUID household = householdOf(admin);
+    @Transactional(noRollbackFor = PasswordIncorrectException.class)
+    public void removePin(Caller caller, String currentPassword) {
+        requirePassword(caller, currentPassword);
+        UUID household = householdOf(caller);
         jdbc.update("DELETE FROM display_pin WHERE household_id = ?", household);
         expireUnlocks(household);
     }
@@ -154,7 +152,7 @@ public class PinService {
     }
 
     private void requirePassword(Caller admin, String currentPassword) {
-        if (currentPassword == null || !auth.verifyPassword(admin.accountId(), currentPassword)) {
+        if (currentPassword == null || !auth.confirmPassword(admin.accountId(), currentPassword)) {
             throw new PasswordIncorrectException();
         }
     }

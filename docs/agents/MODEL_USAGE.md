@@ -472,6 +472,7 @@ No escalations recorded.
 - **HH-0035** (2026-12-25): Display PIN build (V4 migration, PinService, PinController, unlock endpoint, PinFlowTest, ADR-026). Model: Haiku 5.5 (routine implementation). Opus review pending.
 - **HH-0036** (2026-12-25): Opus review of PR 13 (CHANGES REQUIRED: lockout counters rolled back with the refusal, CI red on missing CSRF in PIN tests, edit gate too permissive, expired unlocks not purged). Fixed in the next commit. Model: Opus (specialist review).
 - **HH-0037** (2026-12-25): Opus recheck of PR 13 at 2211ef4. Outcome: APPROVED WITH RECOMMENDATIONS (tests for task gate, counter reset and expiry still to add before any endpoint uses the gates; API.md section 6 vs 3.2 wording for displays is an owner question). Model: Opus (specialist review).
+- **HH-0038** (2026-12-25): PIN made adult-settable per the coordinator's reading of Ian's permissions message; wrong current passwords count towards the account lock; tests added for the task gate, counter reset, ended-unlock purge and the password lock. Model: Haiku 5.5 (routine change). Opus check pending.
 
 ## Model Policy Exceptions
 
