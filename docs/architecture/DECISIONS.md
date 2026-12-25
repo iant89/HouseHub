@@ -216,3 +216,10 @@ These need the owner's decision before the related design is written. Nothing he
 - **Coordinator defaults (2026-12-25, owner to confirm):** an inactive adult (`family_members.active = false`) cannot sign in; a session ends at most 90 days after sign-in even while in use (`househub.auth.session-max-days`); the lockout trade-off is accepted on the home network for now.
 - **Ownership:** `AuthService` owns sign-in. Other modules call it through the public package. Children have no account (ADR-008).
 
+### ADR-022: First-admin setup (2026-12-25, coordinator default; owner to confirm)
+- **Status:** Implemented in the Phase 2 setup PR.
+- **Decision:** While no admin exists, the server prints a one-time setup code in its log (valid 60 minutes, one use, discarded after 5 wrong attempts). `POST /api/v1/setup/admin` with the code creates the household, the first adult member and the admin account. After the first admin exists, the endpoint returns 404.
+- **Limits:** the code is kept only as a hash in memory, so a restart issues a new code while setup is open. If the insert fails after the code is used, a restart is needed to get a new code.
+- **Why:** the password is not stored in configuration or the environment.
+- **Open:** the owner may prefer another method for supplying the first password.
+
