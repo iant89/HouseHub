@@ -27,6 +27,7 @@ Phase 2, Foundation: **IN PROGRESS**. Owner approved Phase 2 start on 2026-12-25
 | Household, calendar, tasks, rewards, planning, media, import | NOT STARTED | Phases 4 and 5 (household and account tables started in Phase 2) |
 | Deployment (Docker, Nginx) | NOT STARTED | Docker only (ADR-011) |
 
+| Children's profiles | IMPLEMENTED | Phase 2. GET and POST /api/v1/members for children, adult session only. Edit, avatars, PIN gate, and display access wait for pairing |
 | Rate limiting | IMPLEMENTED | Phase 2. Per-address window on sign-in and setup (ADR-023). Docker client-address check pending |
 | First-admin setup | IMPLEMENTED | Phase 2. One-time log code (ADR-022). Opus review pending |
 | Sign-in foundation | IMPLEMENTED | Phase 2. Accounts, sessions, login, logout, me, lockout (ADR-021). Opus review done (approved with recommendations). CSRF and IP rate limiting not yet built |

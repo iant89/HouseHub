@@ -442,6 +442,21 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Outcome: Pending
 - Review Status: Pending
 
+### Assignment: HH-0030
+- Date: 2026-12-25
+- Thread: HAIKU 5.5: Add Children's Profiles (Phase 2)
+- Agent Role: Project Lead with implementation
+- Model: Haiku 5.5 (self-reported)
+- Task: GET and POST /api/v1/members (children only), with the CallerResolver interface in core
+- Reason: Routine implementation. Adds a caller-resolution boundary, so Opus review is advised.
+- Files/Modules: `core/security/`, `auth/api/SessionCallerResolver.java`, `household/`
+- Status: IMPLEMENTED for this slice; PATCH, avatars, adults and the PIN gate are not included
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Unit tests pass; Opus review pending
+- Review Status: Pending
+
 ## Escalation History
 
 No escalations recorded.

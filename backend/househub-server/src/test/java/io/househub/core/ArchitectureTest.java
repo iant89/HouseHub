@@ -18,6 +18,15 @@ class ArchitectureTest {
     static final ArchRule modulesAreFreeOfCycles =
             slices().matching("io.househub.(*)..").should().beFreeOfCycles();
 
+    /** Household may depend on core and on itself only (MODULES.md dependency rules). */
+    @ArchTest
+    static final ArchRule householdDependsOnCoreOnly =
+            com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes()
+                    .that().resideInAPackage("io.househub.household..")
+                    .should().onlyDependOnClassesThat()
+                    .resideInAnyPackage("io.househub.household..", "io.househub.core..",
+                            "java..", "javax..", "jakarta..", "org..", "com..");
+
     @ArchTest
     static final ArchRule coreDependsOnNoOtherModule =
             com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses()
