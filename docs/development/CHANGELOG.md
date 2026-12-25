@@ -3,6 +3,8 @@
 ## Unreleased
 
 ### Added
+- Phase 2 backend bootstrap: Spring Boot 4.2.1 on Java 21 in `backend/househub-server`, Flyway baseline (`database/migrations/V1__baseline.sql`), `GET /api/v1/health`, configuration, and tests including an ArchUnit module-boundary check (ADR-020).
+- Repository `.gitignore` for build output, runtime `storage/` data and local secrets.
 - Phase 1 design drafts: database (`architecture/DATABASE.md`), API (`architecture/API.md`), module specifications (`architecture/MODULES.md`), calendar and Google sync (`features/CALENDAR.md`), UI foundations (`ui/UI_ARCHITECTURE.md`), and project structure (`development/PROJECT_STRUCTURE.md`).
 - Open questions O-1 to O-29 with recommendations in `DECISIONS.md`.
 - Parallel-agent rule in `agents/AGENT_RULES.md` (owner request).

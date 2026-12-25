@@ -6,7 +6,7 @@ Status values: NOT STARTED, PLANNED, IN PROGRESS, IMPLEMENTED, TESTING, COMPLETE
 
 ## Current phase
 
-Phase 1, Discovery and Architecture: **IN PROGRESS**. Remaining design work is in a separate pull request for owner review. No application code is approved.
+Phase 2, Foundation: **IN PROGRESS**. Owner approved Phase 2 start on 2026-12-25 (Ian: "start on phase 2"). Google sync remains a draft and is not built in this phase.
 
 ## Areas
 
@@ -22,7 +22,7 @@ Phase 1, Discovery and Architecture: **IN PROGRESS**. Remaining design work is i
 | Project structure (`development/PROJECT_STRUCTURE.md`) | IMPLEMENTED (design) | Draft; naming proposals need owner confirmation (O-18) |
 | Agent governance and model usage | IMPLEMENTED | `MODEL_USAGE.md` seeded |
 | Design system and UI Studio | NOT STARTED | Phase 3 |
-| Backend bootstrap | NOT STARTED | Phase 2 |
+| Backend bootstrap | TESTING | Phase 2. Spring Boot 4.2.1, Flyway baseline, health endpoint, ArchUnit check (ADR-020). Tests pass; local run against PostgreSQL 16.16 only; PostgreSQL 19 test pending |
 | Frontend bootstrap | NOT STARTED | Phase 2 |
 | Household, calendar, tasks, rewards, planning, media, import | NOT STARTED | Phases 4 and 5 |
 | Deployment (Docker, Nginx) | NOT STARTED | Docker only (ADR-011) |
@@ -33,7 +33,6 @@ Phase 1, Discovery and Architecture: **IN PROGRESS**. Remaining design work is i
 
 - Authorisation parts of the database and API design: waiting on O-1 (other role permissions).
 - Google sync implementation: waiting on O-26 (how Google sign-in reaches the server) before Phase 4.
-- Phase 2 start: waiting on owner approval of the Phase 1 designs and O-2 (exact version numbers).
 
 ## Known issues
 

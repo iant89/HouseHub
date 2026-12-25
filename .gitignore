@@ -1,0 +1,19 @@
+# Build output
+backend/househub-server/target/
+frontend/**/node_modules/
+**/dist/
+
+# Runtime data (PROJECT_STRUCTURE.md section 4). Never commit photos, documents, backups or local secrets.
+storage/*
+!storage/.gitkeep
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.log
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
