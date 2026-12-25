@@ -232,6 +232,21 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Outcome: FAIL. Three must-fix items: abandoned ids dropped too early (CALENDAR 3.3 vs DATABASE 4.3); removed occurrences queued as UPSERT in disable and moves (CALENDAR 3.6); redaction applied to reads but not writes (API 3.3, 3.7). Minor: old id of recreated single events not recorded; silent delete of restored old series; permission matrix gaps for members and calendar management; O-23 wording. Simpler options reported to the owner: series one-way (Option 1), delete plus create for moves (Option 2), master-only sync (Option 3, not advised).
 - Review Status: Fixes not applied in this round (coordinator asked to list unresolved items instead of another round). Opus recheck required after fixes.
 
+### Assignment: HH-0015
+- Date: 2026-12-25
+- Thread: SONNET 5.6: Fix Abandoned Ids And Removed Occurrence Pushes
+- Agent Role: Technical Reviewer / Integration (sync logic)
+- Model: Sonnet 5.6 (subagent, model set to sonnet)
+- Task: Apply HH-0014 must-fix items 1 and 2, and minor item 4 (recreated single events and conflict record), to DATABASE.md and CALENDAR.md
+- Reason: Sync logic is Sonnet's per AGENT_ROLES.md
+- Files/Modules: `docs/architecture/DATABASE.md`, `docs/features/CALENDAR.md`
+- Status: COMPLETED
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Fixes written; added sync_abandoned_creates.event_id. Not independently reviewed. Not recorded in the test plan yet.
+- Review Status: Pending the Opus check after the sync option decision
+
 ## Escalation History
 
 No escalations recorded.

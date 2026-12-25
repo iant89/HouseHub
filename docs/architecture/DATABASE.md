@@ -453,13 +453,15 @@ CREATE INDEX sync_event_links_event_idx ON sync_event_links (event_id);
 CREATE TABLE sync_abandoned_creates (              -- provider ids HouseHub gave up on; a late create may still land
   calendar_link_id    uuid REFERENCES sync_calendar_links(id) ON DELETE CASCADE,
   external_event_id   text,                       -- single event or series master id, never an occurrence instance id
+  event_id            uuid REFERENCES calendar_events(id) ON DELETE SET NULL,  -- recreated series only
   abandoned_at        timestamptz NOT NULL,
   PRIMARY KEY (calendar_link_id, external_event_id)
 );
+CREATE INDEX sync_abandoned_creates_event_idx ON sync_abandoned_creates (event_id);
 ```
 
-- `sync_abandoned_creates` remembers ids that may still appear on the provider after HouseHub stopped tracking them. A row is written when HouseHub gives up on a `PENDING_CREATE` id or a series master id that returned 404 (deletion, move, or a new id), and for the old master id whenever a series is recreated. Giving up means that the link is removed or takes another id, or that a pending create is settled as deleted. Applying a remote deletion to a `LINKED` row, or a `DELETE` of one, keeps the link and writes no row, so remote restore still works. An abandoned id is never reused, restored or imported: a live match is deleted on the provider (CALENDAR.md section 3.3). Rows are kept for the retention period (O-9).
-- A `PENDING_CREATE` id that returns cancelled, or is found live and then deleted by HouseHub, existed on the provider. Its link becomes `LINKED` with the fetched etag (setting `base_revision` and `last_synced_at`), and no new abandoned row is written for it.
+- `sync_abandoned_creates` remembers ids that may still appear on the provider after HouseHub stopped tracking them. A row is written when HouseHub gives up on a `PENDING_CREATE` id or a series master id that returned 404 (deletion, move, or a new id), and for the old id whenever a single event or a series master is recreated (for a series, with `event_id`, so that deleting a restored old copy can be recorded as a conflict). Giving up means that the link is removed or takes another id, or that a pending create is settled as deleted. Applying a remote deletion to a `LINKED` row, or a `DELETE` of one, keeps the link and writes no row, so remote restore still works. An abandoned id is never reused, restored or imported: a live match is deleted on the provider (CALENDAR.md section 3.3). Rows are kept for the retention period (O-9), also after that deletion; otherwise an old series restored on Google could have its instances re-linked to the recreated series' exceptions by iCalUID and original start. A row is removed early only when an event link still carries the id (a deleted pending create), so that a later restore works; instances of that series are still ignored for the rest of the run.
+- For a locally deleted event, a `PENDING_CREATE` id that returns cancelled, or is found live and then deleted by HouseHub, existed on the provider. Its link becomes `LINKED` with the fetched etag (setting `base_revision` and `last_synced_at`), and no new abandoned row is written for it.
 
 - `base_revision` and `base_remote_etag` are the two snapshots that make the rule work. How they are set:
   - **After a push:** `base_revision` is the `sync_revision` read when the payload was built, not the value at the time the response arrives. An edit made during the push therefore still counts as a local change. `base_remote_etag` is the etag in the provider's response.
@@ -585,7 +587,7 @@ Events with a pending `MOVE` (`PENDING` or `FAILED`), and every row of a series 
 6. No provider HTTP call is made inside a database transaction.
 7. A provider event that HouseHub creates has its link committed before the call.
 8. A locally deleted event is never created, recreated or restored on the provider.
-9. An id in `sync_abandoned_creates` is never reused, restored or imported.
+9. An id in `sync_abandoned_creates` is never reused, restored or imported. The row stays for the retention period (O-9) and is removed early only when an event link still carries the id (section 4.3).
 10. A cancelled or missing instance is a removed occurrence only if its series master is live on the provider.
 
 ## 5. Offline support (ADR-013)
@@ -602,4 +604,4 @@ No grants for household roles are designed yet. The only database grant fixed so
 - Migration tests run against an empty database and a database with seed data (Phase 2).
 - Constraint tests cover: timing check (including zero length), recurrence exception rules, the `NULLS NOT DISTINCT` keys, pending-link nullability, outbox uniqueness, single use of pairing codes and OAuth states, and that `audit_log` rejects UPDATE and DELETE from the application role.
 - Sync tests cover every row of the table in section 4.6 and of the move table (CALENDAR.md section 3.6), plus the invariants in 4.7 (Phase 4 gate).
-- Constraint tests also cover the `sync_abandoned_creates` primary key and cascade, and `calendar_events_master_fk`: an exception in another calendar is rejected, and a whole series can change calendar in one transaction.
+- Constraint tests also cover the `sync_abandoned_creates` primary key, cascade and `event_id` set-null, and `calendar_events_master_fk`: an exception in another calendar is rejected, and a whole series can change calendar in one transaction.

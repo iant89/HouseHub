@@ -145,12 +145,14 @@ Full resource lists are added with each module's spec in `features/`. Shape at t
 
 Child check-off of a task completion needs only the device token (ADR-017). Redemptions and approvals need an adult account (ADR-008).
 
-### 3.7 Read redaction (O-6)
+### 3.7 Redaction (O-6)
 
 All read endpoints (`/calendar/events`, `/calendar/events/{id}`, `/calendar/changes`, `/calendar/snapshot`) and the WebSocket `calendar` topic apply the caller's rights on the server:
 - A PRIVATE event is returned to its creator and to adult sessions in full.
 - Every other caller receives it as "Busy": no title, description, location, participants or external attendees, and no provider links.
 - If an event becomes PRIVATE after a display has cached it, the next `/calendar/changes` item is the redacted "Busy" form, and clients must replace the cached copy.
+- The "Busy" form is an allow list: `eventId`, `calendarId`, timing and `status`. Nothing else is returned, so new fields are hidden by default.
+- Write responses (`POST`, `PATCH`, `DELETE`, completion) use the same rule.
 
 ## 4. Real-time (WebSocket)
 
@@ -197,8 +199,10 @@ A child has no credential of their own. A child at a display has the **display's
 | Action | Adult session | Display, no PIN set | Display, PIN locked | Display, PIN unlocked |
 |--------|---------------|---------------------|---------------------|-----------------------|
 | View calendar, tasks, lists, notes, photos | yes | yes | yes | yes |
-| Add or edit events, tasks, members | yes | yes | no | yes |
-| Delete events, tasks, members | yes | yes | no | yes |
+| Add or edit events and tasks | yes | yes | no | yes |
+| Delete events and tasks | yes | yes | no | yes |
+| Add, edit or delete members (adult only, O-32) | yes (admin) | no | no | no |
+| Create, edit or delete calendars; edit household name and time zone | yes (admin) | no | no | no |
 | Complete an event (completion is HouseHub-only, O-19) | yes | yes | yes | yes |
 | Check off a chore (ADR-017) | yes | yes | yes | yes |
 | Request a reward redemption (proposal) | yes | yes, claimed | yes, claimed | yes, claimed |
@@ -215,7 +219,8 @@ A child has no credential of their own. A child at a display has the **display's
 Notes:
 - "Display, no PIN set" is the same as "Display, PIN unlocked" for gated actions, because no PIN means no gate (ADR-017).
 - A display with a PIN set does not lift the gate for any caller other than an adult session.
-- Read redaction applies to every caller type (section 3.3, PRIVATE events).
+- Read redaction applies to every caller type (section 3.7, PRIVATE events).
+- Write redaction (section 3.7): a caller who cannot read a PRIVATE event in full cannot edit, delete or complete it, and gets the "Busy" form in write responses.
 - Items marked "proposal" or "O-1" are for the owner. The admin role split is a proposal (DECISIONS.md, O-1).
 
 ## 7. Versioning and deprecation
