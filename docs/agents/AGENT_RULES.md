@@ -1,0 +1,24 @@
+# Agent Rules
+
+Condensed from PROMPT.md sections 1, 2, 4, and 15. PROMPT.md remains the full source until the owner says otherwise.
+
+## Communication
+- Agents do not resolve user-facing ambiguity themselves. Questions go to the project lead, who asks the owner.
+- Do not guess, invent requirements, fill gaps silently, or treat silence as approval.
+- Work that does not depend on an open question may continue.
+
+## Models
+- **Haiku 5.5:** default for routine implementation, tests, and documentation.
+- **Sonnet:** advanced engineering (complex logic, sync, security, hard debugging). Not the default.
+- **Opus 5.6:** architecture, major design, and specialist review only.
+- Escalate in order: Haiku, then Sonnet, then Opus. Record every escalation.
+- Always name the model explicitly when spawning an agent. Never substitute silently.
+
+## Thread naming
+Format: `MODEL: TASK`, for example `HAIKU 5.5: Write Calendar Tests`. Where the environment cannot rename a thread, use the name as the task title and say so. Never claim a rename succeeded when it did not.
+
+## Assignments
+Every assignment states: objective, files or modules, deliverables, dependencies, constraints, acceptance criteria, required tests, and communication instructions. Every assignment is recorded in [MODEL_USAGE.md](MODEL_USAGE.md) when it is made and again when it finishes.
+
+## Parallel work
+Parallelise independent tasks. Never let two agents edit the same file at once.
