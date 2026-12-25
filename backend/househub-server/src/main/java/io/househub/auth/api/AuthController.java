@@ -22,6 +22,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import io.househub.auth.AuthProperties;
+import io.househub.core.ratelimit.RateLimiter;
+import io.househub.core.ratelimit.RateLimitedException;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -41,10 +43,12 @@ public class AuthController {
 
     private final AuthService auth;
     private final AuthProperties properties;
+    private final RateLimiter rateLimiter;
 
-    public AuthController(AuthService auth, AuthProperties properties) {
+    public AuthController(AuthService auth, AuthProperties properties, RateLimiter rateLimiter) {
         this.auth = auth;
         this.properties = properties;
+        this.rateLimiter = rateLimiter;
     }
 
     /** Issues the CSRF token. Call this before login, and send the value back in X-CSRF-Token. */
@@ -73,6 +77,10 @@ public class AuthController {
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request,
                                                HttpServletRequest httpRequest) {
+        long wait = rateLimiter.retryAfterSeconds(httpRequest.getRemoteAddr());
+        if (wait > 0) {
+            throw new RateLimitedException(wait);
+        }
         AuthService.LoginResult result = auth.login(request.username(), request.password(),
                 httpRequest.getHeader(HttpHeaders.USER_AGENT));
         Duration maxAge = Duration.ofDays(properties.sessionIdleDays());

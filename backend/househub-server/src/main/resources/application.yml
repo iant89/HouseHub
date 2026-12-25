@@ -13,8 +13,8 @@ househub:
 
 server:
   port: ${HOUSEHUB_PORT:8080}
-  # HTTP only for now (O-44). HTTPS is added later with a domain.
-  forward-headers-strategy: framework
+  # HTTP only for now (O-44). Forwarded headers are ignored (coordinator default, ADR-023): HouseHub is reached directly on the home network.
+  forward-headers-strategy: none
 
 spring:
   application:

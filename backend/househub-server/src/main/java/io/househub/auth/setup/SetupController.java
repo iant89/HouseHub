@@ -1,5 +1,8 @@
 package io.househub.auth.setup;
 
+import io.househub.core.ratelimit.RateLimitedException;
+import io.househub.core.ratelimit.RateLimiter;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -31,13 +34,20 @@ public class SetupController {
     }
 
     private final SetupService setup;
+    private final RateLimiter rateLimiter;
 
-    public SetupController(SetupService setup) {
+    public SetupController(SetupService setup, RateLimiter rateLimiter) {
         this.setup = setup;
+        this.rateLimiter = rateLimiter;
     }
 
     @PostMapping("/admin")
-    public ResponseEntity<AdminSetupResponse> createAdmin(@Valid @RequestBody AdminSetupRequest request) {
+    public ResponseEntity<AdminSetupResponse> createAdmin(@Valid @RequestBody AdminSetupRequest request,
+                                                          HttpServletRequest httpRequest) {
+        long wait = rateLimiter.retryAfterSeconds(httpRequest.getRemoteAddr());
+        if (wait > 0) {
+            throw new RateLimitedException(wait);
+        }
         SetupService.Created created = setup.createFirstAdmin(request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new AdminSetupResponse(created.accountId(), created.memberId()));
