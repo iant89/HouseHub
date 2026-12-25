@@ -110,7 +110,8 @@ Decision log. Each entry records the decision, its source, and alternatives cons
 These need the owner's decision before the related design is written. Nothing here is assumed. Each has a recommendation; the design documents use the recommendation only where marked "provisional".
 
 ### Accounts and permissions
-- **O-1. Role permissions.** *Answered 2026-12-25 (owner): yes, two kinds of adult, an admin and a regular member.* Admin holds devices, PIN, sync, backups and audit. Member holds calendar, tasks, lists, notes and photos. The exact matrix is in [API.md](API.md) section 6 and still needs the owner's final check, because the HH-0014 review found gaps (members adult-only, calendar management rows).
+- **O-1. Role permissions.** *Answered 2026-12-25 (owner): admin can change network settings and provision devices; a regular member can do everything else an adult can do.* Matrix in API.md section 6. Admin holds devices, PIN, sync, backups and audit. Member holds calendar, tasks, lists, notes and photos. The exact matrix is in [API.md](API.md) section 6 and still needs the owner's final check, because the HH-0014 review found gaps (members adult-only, calendar management rows).
+- **O-46. Child actions beyond chores and reward requests.** *Recommendation:* none until the owner says otherwise.
 - **O-5. PIN scope for other tasks.** ADR-017 names chores. Does the PIN also cover creating or editing non-chore tasks and family members? Does checking off a non-chore task need the PIN? *Recommendation:* PIN covers creating and editing events, tasks and members. Any completion is allowed without it.
 - **O-7. Durations.** Session lifetime, login lockout, and PIN unlock length. *Recommendation:* adult session 14 days idle; lock an account for 15 minutes after 5 failed logins; PIN unlock lasts 10 minutes, with a 15-minute lock after 5 wrong PINs.
 

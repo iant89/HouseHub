@@ -43,8 +43,8 @@ Login attempts are rate limited per account and per client address. After repeat
 | GET | `/household` | any | Household name, time zone, and member summaries (no secrets). |
 | PATCH | `/household` | adult | Update name or time zone. |
 | GET | `/members` | any | Family members (id, name, kind, colour, avatar). |
-| POST | `/members` | adult session only (O-32) | Add a family member. Refused on displays. |
-| PATCH | `/members/{id}` | adult session only (O-32) | Edit a member. `If-Match` required. Refused on displays. |
+| POST | `/members` | adult session, or display with PIN unlocked by a parent | Add a family member. |
+| PATCH | `/members/{id}` | adult session, or display with PIN unlocked by a parent | Edit a member. `If-Match` required. |
 | POST | `/members/{id}/avatar` | adult | Upload an avatar (multipart, validated, see 3.5). |
 
 ### 3.2 Devices and PIN (ADR-017)
@@ -143,7 +143,7 @@ Full resource lists are added with each module's spec in `features/`. Shape at t
 | Media | `/albums`, `/albums/{id}/photos` |
 | Home | `/countdowns`, `/announcements`, `/notes` |
 | Notifications | `/notifications` (list for the caller), `/notifications/{id}/read` |
-| Admin | `/admin/backups` (create, list, restore request), `/admin/health`, `/admin/audit?entity=&from=` (adult admin) |
+| Admin | `/admin/backups` (create, list, restore request), `/admin/health`, `/admin/audit?entity=&from=` (any adult) |
 
 Child check-off of a task completion needs only the device token (ADR-017). Redemptions and approvals need an adult account (ADR-008).
 
@@ -182,50 +182,46 @@ Protocol choice (raw JSON envelopes vs STOMP) is a Phase 2 decision with a recom
 | 429 | Rate limited. |
 | 503 | Dependency unavailable (for example the provider during a sync). Core household reads keep working. |
 
-## 6. Authorisation (provisional, blocked on O-1)
+## 6. Authorisation
 
-Only ADR-008 and ADR-017 are decided. The matrix below is the proposal for O-1. Until O-1 is answered, the server enforces only the rules marked "decided" and denies every other action by default. Every endpoint in sections 3 and 4 must have a row here before it is built.
+Decided by the owner (O-1, 2026-12-25): there are two kinds of adult. An **admin** can change network settings and provision devices (pair, revoke, configure). A **member** can do everything else an adult can do. Children are not logins: a child picks their own profile on the wall display, which records the action under that profile (claimed, O-33). Only parents add or edit events (O-32). Chores need no PIN (ADR-017).
 
-**Caller types.** A request comes from one of four caller types. The server knows which one from the credential presented, not from who is holding the device:
+**Caller types.** The server knows the caller type from the credential presented:
 
 | Caller type | Credential | Rights |
 |-------------|------------|--------|
-| Adult session on their own device | Session cookie | Adult rights, as below |
-| Adult session on a display | Session cookie on a display browser | Adult rights, but see O-34 |
-| Display, no PIN set | Device token | Display rights |
-| Display, PIN locked | Device token | Display rights, read-only for gated actions |
-| Display, PIN unlocked | Device token plus an unexpired `pin_unlocks` row | Display rights plus gated actions, for the unlock window |
+| Adult (admin or member) on their own device | Session cookie | Adult rights; admin adds the device and network rights |
+| Adult session on a display | Session cookie, with `device_id` and `adult_rights_until` set | Adult rights until `adult_rights_until`, then display rights (O-34) |
+| Display, no unlock | Device token | Display rights: view, chore check-off, reward requests (for a picked profile) |
+| Display, PIN unlocked | Device token plus an unexpired `pin_unlocks` row | Display rights plus event and task edits, by a parent (O-32) |
 
-A child has no credential of their own. A child at a display has the **display's** rights and nothing more (decided, ADR-017 for chores). Actions taken by a child are recorded with the member named by the child, marked *claimed*.
+A child picks their profile by tapping their name and picture on the display. This is a way to choose a person, not a login, so a child could tap another profile. Every action taken that way is recorded under the picked profile as *claimed*.
 
-| Action | Adult session | Display, no PIN set | Display, PIN locked | Display, PIN unlocked |
-|--------|---------------|---------------------|---------------------|-----------------------|
-| View calendar, tasks, lists, notes, photos | yes | yes | yes | yes |
-| Add or edit events (parents only, O-32) | yes | no (children do not add events) | no | yes, by a parent who holds the PIN |
-| Add or edit tasks | yes | yes | no | yes |
-| Delete events | yes | no | no | yes, by a parent who holds the PIN |
-| Delete tasks | yes | yes | no | yes |
-| Add, edit or delete members (adult only, O-32) | yes (admin) | no | no | no |
-| Create, edit or delete calendars; edit household name and time zone | yes (admin) | no | no | no |
-| Complete an event (completion is HouseHub-only, O-19) | yes | yes | yes | yes |
-| Check off a chore (ADR-017) | yes | yes | yes | yes |
-| Request a reward redemption (proposal) | yes | yes, claimed | yes, claimed | yes, claimed |
-| Approve or deny a redemption (ADR-008) | yes | no | no | no |
-| Approve a task completion that needs approval (proposal) | yes | no | no | no |
-| Shopping, pantry, meal plan, recipe edits | yes | yes | yes | yes |
-| Upload or delete files and photos | yes | yes, upload only | no | yes |
-| Connect or disconnect sync; retry failures | yes (admin, O-1) | no | no | no |
-| Manage devices, pairing and the PIN | yes (admin, O-1) | no | no | no |
-| Set or remove the PIN | yes, with current password (both set and remove, O-7) | no | no | no |
-| Backups, audit log | yes (admin, O-1) | no | no | no |
-| WebSocket `sync` topic | yes (admin) | no | no | no |
+| Action | Adult member | Admin | Display, no unlock | Display, PIN unlocked | Child (picked profile) |
+|--------|--------------|-------|--------------------|-----------------------|------------------------|
+| View calendar, tasks, lists, notes, photos | yes | yes | yes | yes | yes |
+| Add, edit or delete events (O-32, parents only) | yes | yes | no | yes, by a parent | no |
+| Add, edit or delete tasks | yes | yes | yes | yes | no (add or edit) |
+| Check off a chore (ADR-017) | yes | yes | yes | yes | yes |
+| Request a reward | yes | yes | yes (claimed) | yes (claimed) | yes (claimed) |
+| Approve or deny a reward redemption (ADR-008) | yes | yes | no | no | no |
+| Approve a task completion that needs approval | yes | yes | no | no | no |
+| Add, edit or remove family members | yes | yes | no | yes, by a parent | no |
+| Create, edit or delete calendars; household name and time zone | yes | yes | no | no | no |
+| Connect or disconnect Google sync; retry failures | yes | yes | no | no | no |
+| Set or remove the display PIN (current password needed) | yes | yes | no | no | no |
+| Backups and audit log | yes | yes | no | no | no |
+| Pair, revoke or configure devices | no | yes | no | no | no |
+| Network settings | no | yes | no | no | no |
+| Upload files and photos | yes | yes | upload only | yes | no |
+| WebSocket `sync` topic | yes | yes | no | no | no |
 
 Notes:
-- With no PIN set, task actions need no unlock (ADR-017). Event actions are still refused on a display: they need an adult session or a PIN unlock (O-32).
-- A display with a PIN set does not lift the gate for any caller other than an adult session.
+- Actions that could be done by any adult, such as sync, PIN and backups, are open to members too (owner decision, O-1).
+- Which actions a child may perform beyond chores and reward requests is open (O-46). Until answered, none.
+- Display PIN unlock: 10 minutes, then the display locks again (O-7). An adult session on a display drops to display rights after its 10-minute window (O-34).
 - Read redaction applies to every caller type (section 3.7, `details_hidden` events).
-- Write redaction (section 3.7): a caller who cannot read a `details_hidden` event in full cannot edit, delete or complete it, and gets the "Busy" form in write responses.
-- Items marked "proposal" or "O-1" are for the owner. The admin role split is a proposal (DECISIONS.md, O-1).
+- Items marked "claimed" are recorded but not verified (O-33).
 
 ## 7. Versioning and deprecation
 

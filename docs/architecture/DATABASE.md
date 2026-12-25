@@ -68,7 +68,7 @@ CREATE INDEX family_members_household_idx ON family_members (household_id);
 CREATE INDEX family_members_avatar_idx ON family_members (avatar_file_id);
 ```
 
-A member need not have a login. Children are `kind = 'CHILD'` with no `user_accounts` row (ADR-008). Adults have one `user_accounts` row. Role permissions beyond ADR-008 are open (O-1); the `kind` column is the only role information until O-1 is answered.
+The member's `avatar_file_id` is the picture a child taps on the wall display to pick their profile (UI_ARCHITECTURE.md). A member need not have a login. Children are `kind = 'CHILD'` with no `user_accounts` row (ADR-008). Adults have one `user_accounts` row. Role permissions beyond ADR-008 are open (O-1); the `kind` column is the only role information until O-1 is answered.
 
 ### 3.2 Accounts and sessions (`auth`)
 
@@ -78,6 +78,7 @@ CREATE TABLE user_accounts (
   member_id         uuid NOT NULL UNIQUE REFERENCES family_members(id) ON DELETE RESTRICT,
   username          text NOT NULL CHECK (username ~ '^[a-z0-9._-]{3,40}$'),
   password_hash     text NOT NULL,                 -- Argon2id, encoded with parameters
+  is_admin          boolean NOT NULL DEFAULT false, -- admin: network settings and device provisioning (O-1)
   enabled           boolean NOT NULL DEFAULT true,
   failed_logins     integer NOT NULL DEFAULT 0,
   locked_until      timestamptz,

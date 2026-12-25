@@ -200,3 +200,9 @@ Each question has a one-line recommendation. None is decided here.
 
 ## Served over HTTP (O-44)
 While HouseHub is served over plain HTTP on the home network, browsers do not run the service worker for the offline app shell, except on localhost. A reload with the server unreachable shows no page. The open page keeps its last snapshot and shows the read-only banner. Switch on HTTPS (O-44, later) to restore the full offline shell.
+
+## Profile picker on the wall display (O-33, O-46)
+- Children pick their profile by tapping their name and picture on the display. Pictures come from `family_members.avatar_file_id`.
+- Picking a profile is not a login. Actions taken that way are recorded under that profile as *claimed*, and the screen says so where it matters (for example, a reward request).
+- Only the actions in API.md section 6 appear for a child. Parent-only controls (events, PIN, members) do not appear on the child path.
+- Open question O-46: which actions a child may take beyond chores and reward requests. Recommendation: none.
