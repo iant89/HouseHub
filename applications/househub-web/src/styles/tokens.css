@@ -1,0 +1,46 @@
+/*
+ * Initial UI tokens (UI_ARCHITECTURE.md section 2, Phase 2 "initial UI tokens").
+ * Two layers: primitive values, and semantic roles that components use.
+ * Exact palette is a Phase 3 deliverable and needs owner review (O-15).
+ * Touch targets: 48px on display and kiosk, 44px elsewhere (O-13, recommendation).
+ */
+:root {
+  /* Primitive: neutral scale */
+  --hh-neutral-0: #ffffff;
+  --hh-neutral-100: #f4f5f7;
+  --hh-neutral-700: #3a3f47;
+  --hh-neutral-900: #171a1f;
+
+  /* Primitive: accent (placeholder until the Phase 3 palette) */
+  --hh-accent-600: #2f6fd6;
+  --hh-accent-700: #2459ad;
+
+  /* Primitive: status */
+  --hh-danger-600: #b42318;
+
+  /* Primitive: spacing scale (4px base) */
+  --hh-space-1: 4px;
+  --hh-space-2: 8px;
+  --hh-space-3: 12px;
+  --hh-space-4: 16px;
+  --hh-space-6: 24px;
+
+  /* Primitive: type */
+  --hh-font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --hh-font-size-body: 18px;
+  --hh-font-size-title: 28px;
+
+  /* Primitive: touch targets */
+  --hh-touch-target-default: 44px;
+  --hh-touch-target-display: 48px;
+
+  /* Semantic roles used by components */
+  --hh-color-surface: var(--hh-neutral-0);
+  --hh-color-surface-muted: var(--hh-neutral-100);
+  --hh-color-text: var(--hh-neutral-900);
+  --hh-color-text-muted: var(--hh-neutral-700);
+  --hh-color-action: var(--hh-accent-600);
+  --hh-color-action-hover: var(--hh-accent-700);
+  --hh-color-danger: var(--hh-danger-600);
+  --hh-touch-target: var(--hh-touch-target-default);
+}

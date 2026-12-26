@@ -16,7 +16,7 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 
 | Model | Assignments | Escalations | Reviews |
 |-------|-------------|-------------|---------|
-| Haiku 5.5 | 5 (HH-0001, HH-0004 in part, HH-0005, HH-0021) | 0 | 0 |
+| Haiku 5.5 | 6 (HH-0001, HH-0004 in part, HH-0005, HH-0021, HH-0027) | 0 | 0 |
 | Sonnet 5.6 | 7 (HH-0007, HH-0009, HH-0011, HH-0013, HH-0015, HH-0016, HH-0018) | 0 | 0 |
 | Opus 5.6 | 11 (HH-0002, HH-0003, HH-0006, HH-0008, HH-0010, HH-0012, HH-0014, HH-0017, HH-0019, HH-0020) | 0 | 10 (9 complete, 1 pending HH-0019 result recorded) |
 
@@ -352,6 +352,20 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Outcome: 3 unit and architecture tests pass; jar run against PostgreSQL 16.16 shows Flyway migrating and health returning UP. Opus review NOT yet requested: the auth and sync PRs require it under CODE_REVIEW_POLICY.md, and this bootstrap has no schema or security logic.
 - Review Status: Not reviewed
 
+### Assignment: HH-0023
+- Date: 2026-12-25
+- Thread: HAIKU 5.5: Build Frontend Bootstrap (Phase 2)
+- Agent Role: Project Lead with implementation (no subagent spawned)
+- Model: Haiku 5.5 (self-reported; this session's model)
+- Task: Frontend bootstrap in `applications/househub-web` with a health page and initial UI tokens
+- Reason: Routine implementation
+- Files/Modules: `applications/househub-web/`, `.gitignore`, docs (DECISIONS ADR-020, PROJECT_STATUS, CHANGELOG)
+- Status: COMPLETED (typecheck, 5 unit tests, production build pass on Node 22; Node 26 check pending)
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Stacked on PR #3. Not Opus-reviewed: no auth or sync logic.
+- Review Status: Not reviewed
 ### Assignment: HH-0024
 - Date: 2026-12-25
 - Thread: HAIKU 5.5: Build Sign-in Foundation (Phase 2)
@@ -412,7 +426,21 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Outcome: Pending
 - Review Status: Pending
 
-### Assignment: HH-0028
+- Date: 2026-12-26
+- Thread: Design photo album screensaver
+- Agent Role: Project Lead (main session), documentation
+- Model: Haiku 5.5 (main session; no subagent)
+- Task: Design draft for photo albums, uploads and the wall display screensaver, with open questions for the owner
+- Reason: Routine documentation under the model policy. The authorisation questions are left for the owner and for the Opus review when code is written
+- Files/Modules: `features/PHOTOS_AND_SCREENSAVER.md` (new), `architecture/DECISIONS.md`, `architecture/API.md`, `ui/UI_ARCHITECTURE.md`, `architecture/DATABASE.md` (pointer only), `docs/README.md`, `development/CHANGELOG.md`, `development/PROJECT_STATUS.md`
+- Status: COMPLETED (documentation only; pull request pending owner review)
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Draft written, then updated after three Opus reviews (HH-0028, HH-0029, HH-0030). API.md sections 3.2, 3.5 and 6 aligned with the owner's PIN rule; DATABASE.md has a pointer only (no schema change).
+- Review Status: Reviewed three times (HH-0028, HH-0029, HH-0030). Opus review required before any authorisation or PIN code.
+
+### Assignment: HH-0031
 - Date: 2026-12-25
 - Thread: HAIKU 5.5: Build First-Admin Setup (Phase 2)
 - Agent Role: Project Lead with implementation
@@ -435,6 +463,10 @@ No escalations recorded.
 
 - **HH-0002** (2026-12-25): Phase 1 documentation. Outcome: CHANGES REQUIRED (1 critical, 6 major). The reviewer's findings were applied to PR #1.
 - **HH-0003** (2026-12-25): Recheck after owner decisions. Outcome: CHANGES REQUIRED (0 critical, 3 major, 7 minor). Fixes applied to PR #1 (dependency rules, status consistency, overrides, sync scope question).
+
+- **HH-0030** (2026-12-26): Opus recheck of the photos design (PR #14) at 111ab5e. Outcome: CHANGES REQUIRED (1 major: `POST /files` auth cell still allowed a clause with no defined purpose; 6 minor, wording). The major and the minor wording items were fixed in the following commit. Mergeable as documentation-only once the diff is checked.
+- **HH-0029** (2026-12-26): Opus recheck of the photos design (PR #14). Outcome: CHANGES REQUIRED (0 critical, 3 major). Major: API.md file auth cell, stored-copy contradiction, and an unconfirmed pick shown as settled. Fixed in the following commit, along with minor labels. Not rechecked by Opus after that; the Project Lead checked the edits.
+- **HH-0028** (2026-12-26): Read-only Opus review of the photos and screensaver design draft (PR #14). Outcome: CHANGES REQUIRED (0 critical, 8 major, several minor). Majors: screensaver settings permission (P-15), adult sessions and the PIN (P-16), incomplete API.md alignment, the owner rule not recorded in DECISIONS.md, and upload security (P-17). Findings on the owner rule, the API upload row and the open questions were applied in the follow-up commit. P-15 to P-18 remain owner questions. Recheck pending.
 
 ## Model Policy Exceptions
 

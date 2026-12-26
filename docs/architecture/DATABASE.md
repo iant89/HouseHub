@@ -165,7 +165,7 @@ CREATE TABLE pin_unlocks (                          -- short-lived grant per dis
 CREATE INDEX pin_unlocks_device_idx ON pin_unlocks (device_id, expires_at);
 ```
 
-ADR-017: the PIN gates adding and editing events and tasks on a display device. Checking off a chore never needs it. Scope rules are in API.md section 3.2. The unlock length is open (O-7).
+ADR-017: the PIN gates adding and editing events and tasks on a display device. The owner's wider rule also gates photo uploads, album changes and screensaver settings (`features/PHOTOS_AND_SCREENSAVER.md`). Checking off a chore never needs it. Scope rules are in API.md section 3.2. The unlock length is open (O-7).
 
 A pairing code is consumed with one statement (`UPDATE ... SET used_at = now() WHERE code_hash = ? AND used_at IS NULL AND expires_at > now() RETURNING ...`) in the transaction that creates the device row, so it works once. Attempts are rate limited. `devices.token_hash` stays `NOT NULL` because no device row exists while pairing is pending.
 

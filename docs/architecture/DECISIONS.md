@@ -200,7 +200,7 @@ These need the owner's decision before the related design is written. Nothing he
 - **Migrations:** Flyway, with the default `V<number>__<description>.sql` naming. The baseline `V1__baseline.sql` creates no tables.
 - **Module-boundary check:** ArchUnit (JUnit 5), run with the backend tests. It checks for cycles between modules and that `core` depends on no feature module.
 - **Tests:** JUnit 5 and AssertJ with Spring Boot test support. Testcontainers PostgreSQL is declared for integration tests and runs where Docker is available.
-- **Frontend (Phase 2 second PR):** npm workspaces, React, TypeScript (strict), Vite, Vitest. Recorded in the frontend PR.
+- **Frontend (Phase 2 second PR):** one app package, `applications/househub-web`, with npm (not workspaces yet; workspaces wait for `packages/househub-ui` in Phase 3). React 19, TypeScript (strict), Vite 7, Vitest 3 with jsdom and Testing Library. Node types are used for the Vite config only. The package's `engines` field is Node 26.15.1 or later; the build machine runs Node 22, so the Node 26 check is still to do.
 - **Local verification:** the backend was run as a jar against PostgreSQL 16.16 (the only PostgreSQL on the build machine). Flyway ran and `GET /api/v1/health` returned `UP`. PostgreSQL 19.0 is the target and must be tested before release.
 
 ### ADR-021: Sign-in foundation (2026-12-25)
@@ -223,3 +223,9 @@ These need the owner's decision before the related design is written. Nothing he
 - **Why:** the password is not stored in configuration or the environment.
 - **Open:** the owner may prefer another method for supplying the first password.
 
+
+
+### Photos and screensaver (2026-12-26, draft)
+**Owner rule for the wall display PIN (2026-12-25 20:26 ET, owner's words):** "a pin should only be used to prevent the kids from getting into anything that can make modifications." This extends ADR-017 beyond events and tasks. **Decided 2026-12-26 (owner):** a display with no PIN unlock cannot upload photos, and uploads from a display need a parent's PIN unlock.
+
+Open questions P-1 to P-18 are in [features/PHOTOS_AND_SCREENSAVER.md](../features/PHOTOS_AND_SCREENSAVER.md), section 8. P-1 is decided as above. P-15 to P-18 are coordinator picks (screensaver settings, parents on displays, upload safety, no schedules) for the owner to confirm. The per-parent PIN that P-16 relies on is an owner decision (2026-12-26, per the owner's message on the parent PIN thread) that the PIN schema does not yet reflect; the schema change belongs to the device and PIN work.

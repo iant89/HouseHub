@@ -8,6 +8,7 @@ Index of all project documentation. [CLAUDE.md](../CLAUDE.md) is the entry point
 - [API.md](architecture/API.md): REST and WebSocket contract, errors, provisional authorisation. *Draft.*
 - [MODULES.md](architecture/MODULES.md): module ownership, services, events, dependency rules. *Draft.*
 - [features/CALENDAR.md](features/CALENDAR.md): calendar behaviour and two-way Google sync algorithm. *Draft.*
+- [features/PHOTOS_AND_SCREENSAVER.md](features/PHOTOS_AND_SCREENSAVER.md): photo albums, uploads and the wall display screensaver. *Draft, open questions P-1 to P-18.*
 - [DECISIONS.md](architecture/DECISIONS.md): decision log and open questions. *Living document.*
 
 ## Development
