@@ -4,6 +4,7 @@ import io.househub.core.ratelimit.RateLimitedException;
 import io.househub.devices.AdminRequiredException;
 import io.househub.devices.DeviceNotFoundException;
 import io.househub.devices.PairingCodeInvalidException;
+import io.househub.devices.PinService;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
@@ -14,7 +15,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 /** Problem responses for devices. Never echoes submitted values (a pairing code is a secret until used). */
-@RestControllerAdvice(assignableTypes = DevicesController.class)
+@RestControllerAdvice(assignableTypes = {DevicesController.class, PinController.class})
 public class DevicesErrorHandler {
 
     @ExceptionHandler(PairingCodeInvalidException.class)
@@ -37,6 +38,35 @@ public class DevicesErrorHandler {
         return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                 .header(HttpHeaders.RETRY_AFTER, String.valueOf(e.getRetryAfterSeconds()))
                 .body(problem(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED", "Too many attempts").getBody());
+    }
+
+    @ExceptionHandler(PinService.PasswordIncorrectException.class)
+    public ResponseEntity<ProblemDetail> wrongPassword() {
+        return problem(HttpStatus.FORBIDDEN, "PASSWORD_INCORRECT", "The current password is not correct");
+    }
+
+    @ExceptionHandler(PinService.PinInvalidException.class)
+    public ResponseEntity<ProblemDetail> wrongPin() {
+        return problem(HttpStatus.UNAUTHORIZED, "PIN_INVALID", "The PIN is not correct");
+    }
+
+    @ExceptionHandler(PinService.PinNotSetException.class)
+    public ResponseEntity<ProblemDetail> noPin() {
+        return problem(HttpStatus.CONFLICT, "PIN_NOT_SET", "No display PIN is set for this parent");
+    }
+
+    @ExceptionHandler(PinService.PinLockedException.class)
+    public ResponseEntity<ProblemDetail> pinLocked(PinService.PinLockedException e) {
+        return ResponseEntity.status(HttpStatus.LOCKED)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(e.getRetryAfterSeconds()))
+                .body(problem(HttpStatus.LOCKED, "PIN_LOCKED", "Too many wrong PINs. Try again later").getBody());
+    }
+
+    @ExceptionHandler(io.househub.auth.error.AccountLockedException.class)
+    public ResponseEntity<ProblemDetail> accountLocked(io.househub.auth.error.AccountLockedException e) {
+        return ResponseEntity.status(HttpStatus.LOCKED)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(e.getRetryAfterSeconds()))
+                .body(problem(HttpStatus.LOCKED, "ACCOUNT_LOCKED", "The account is locked. Try again later").getBody());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

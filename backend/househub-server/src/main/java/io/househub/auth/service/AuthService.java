@@ -84,6 +84,30 @@ public class AuthService {
         return new LoginResult(token, account.getId(), account.isAdmin(), expiresAt);
     }
 
+    /**
+     * Confirms the account's password before a sensitive change. A wrong password counts towards the same lock as
+     * sign-in, and a locked account is refused. Failures are saved, so the caller must not roll back on a false result.
+     */
+    @Transactional(noRollbackFor = AccountLockedException.class)
+    public boolean confirmPassword(UUID accountId, String rawPassword) {
+        Instant now = clock.instant();
+        Optional<UserAccount> found = accounts.findForUpdateById(accountId);
+        if (found.isEmpty()) {
+            return false;
+        }
+        UserAccount account = found.get();
+        if (account.isLockedAt(now)) {
+            long seconds = Duration.between(now, account.getLockedUntil()).toSeconds();
+            throw new AccountLockedException(Math.max(1, seconds));
+        }
+        boolean matches = account.isEnabled() && hasher.matches(rawPassword, account.getPasswordHash());
+        if (!matches) {
+            account.recordFailure(now, properties.maxFailedLogins(), properties.lockoutMinutes());
+            accounts.saveAndFlush(account);
+        }
+        return matches;
+    }
+
     /** True when the account is enabled, is an admin, and its member is still active. Used by other modules. */
     @Transactional(readOnly = true)
     public boolean isActiveAdmin(UUID accountId) {
@@ -91,6 +115,23 @@ public class AuthService {
                 .filter(acc -> acc.isEnabled() && acc.isAdmin())
                 .map(acc -> households.isMemberActive(acc.getMemberId()))
                 .orElse(false);
+    }
+
+    /** True when the account is enabled and its member is still active. An open unlock is ignored once this is false. */
+    @Transactional(readOnly = true)
+    public boolean isActiveParent(UUID accountId) {
+        return accounts.findById(accountId)
+                .filter(acc -> acc.isEnabled())
+                .map(this::isMemberActive)
+                .orElse(false);
+    }
+
+    /** The account id for a member who has a login, or empty. Used by the display PIN to find a parent's PIN. */
+    @Transactional(readOnly = true)
+    public Optional<UUID> accountIdForMember(UUID memberId) {
+        return accounts.findByMemberId(memberId)
+                .filter(acc -> acc.isEnabled() && isMemberActive(acc))
+                .map(UserAccount::getId);
     }
 
     /** Returns the account for an active session and slides its idle expiry, or empty if none is valid. */

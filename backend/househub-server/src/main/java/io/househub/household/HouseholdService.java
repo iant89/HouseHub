@@ -38,6 +38,19 @@ public class HouseholdService {
         return member;
     }
 
+    /** The household's members for a display chooser: names, kinds and colours. No account data. */
+    @Transactional(readOnly = true)
+    public java.util.List<MemberSummary> membersOf(UUID householdId) {
+        return jdbc.query("SELECT id, display_name, kind, colour FROM family_members"
+                        + " WHERE household_id = ? AND active ORDER BY kind, display_name",
+                (rs, n) -> new MemberSummary(rs.getObject("id", UUID.class), rs.getString("display_name"),
+                        rs.getString("kind"), rs.getString("colour")),
+                householdId);
+    }
+
+    public record MemberSummary(UUID id, String displayName, String kind, String colour) {
+    }
+
     /** The household that a member belongs to, or empty if the member does not exist. */
     @Transactional(readOnly = true)
     public java.util.Optional<UUID> householdOfMember(UUID memberId) {

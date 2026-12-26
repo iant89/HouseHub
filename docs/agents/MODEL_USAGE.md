@@ -352,6 +352,20 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Outcome: 3 unit and architecture tests pass; jar run against PostgreSQL 16.16 shows Flyway migrating and health returning UP. Opus review NOT yet requested: the auth and sync PRs require it under CODE_REVIEW_POLICY.md, and this bootstrap has no schema or security logic.
 - Review Status: Not reviewed
 
+### Assignment: HH-0023
+- Date: 2026-12-25
+- Thread: HAIKU 5.5: Build Frontend Bootstrap (Phase 2)
+- Agent Role: Project Lead with implementation (no subagent spawned)
+- Model: Haiku 5.5 (self-reported; this session's model)
+- Task: Frontend bootstrap in `applications/househub-web` with a health page and initial UI tokens
+- Reason: Routine implementation
+- Files/Modules: `applications/househub-web/`, `.gitignore`, docs (DECISIONS ADR-020, PROJECT_STATUS, CHANGELOG)
+- Status: COMPLETED (typecheck, 5 unit tests, production build pass on Node 22; Node 26 check pending)
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Stacked on PR #3. Not Opus-reviewed: no auth or sync logic.
+- Review Status: Not reviewed
 ### Assignment: HH-0024
 - Date: 2026-12-25
 - Thread: HAIKU 5.5: Build Sign-in Foundation (Phase 2)
@@ -469,7 +483,17 @@ No escalations recorded.
 - **HH-0031** (2026-12-25): Wall display pairing build (V3 devices migration, DeviceService, DevicesController, flow test, ADR-025). Model: Haiku 5.5 (routine implementation). Opus review HH-0032 (CHANGES REQUIRED: list needed an admin check; fixed with a 403 test, cleanup after each test, Locale.ROOT, control characters rejected in the device name, and a separate rate-limit bucket).
 - **HH-0033** (2026-12-25): Opus recheck of PR 12 (CHANGES REQUIRED: the admin check missed disabled accounts and read other modules' tables). Fixed by routing the check through AuthService.isActiveAdmin with a disabled-account test. Model: Opus (specialist review, CODE_REVIEW_POLICY.md).
 - **HH-0034** (2026-12-25): Opus second recheck of PR 12 found that the insertion had detached @Transactional from currentAccount, which breaks every signed-in request. Restored in 21716cb. Model: Opus (specialist review).
+- **HH-0035** (2026-12-25): Display PIN build (V4 migration, PinService, PinController, unlock endpoint, PinFlowTest, ADR-026). Model: Haiku 5.5 (routine implementation). Opus review pending.
+- **HH-0036** (2026-12-25): Opus review of PR 13 (CHANGES REQUIRED: lockout counters rolled back with the refusal, CI red on missing CSRF in PIN tests, edit gate too permissive, expired unlocks not purged). Fixed in the next commit. Model: Opus (specialist review).
+- **HH-0037** (2026-12-25): Opus recheck of PR 13 at 2211ef4. Outcome: APPROVED WITH RECOMMENDATIONS (tests for task gate, counter reset and expiry still to add before any endpoint uses the gates; API.md section 6 vs 3.2 wording for displays is an owner question). Model: Opus (specialist review).
+- **HH-0038** (2026-12-25): PIN made adult-settable per the coordinator's reading of Ian's permissions message; wrong current passwords count towards the account lock; tests added for the task gate, counter reset, ended-unlock purge and the password lock. Model: Haiku 5.5 (routine change). Opus check pending.
 
 ## Model Policy Exceptions
 
 - **HH-0001:** The Phase 1 architecture draft was written by the Project Lead, reported as Haiku 5.5 (unverified; the thread was also reported as claude-opus-5-6 at start), instead of the Opus 5.6 Project Architect that PROMPT.md section 3 assigns to architecture. No architect was spawned for the draft. HH-0002 reviewed the draft afterwards.
+- **HH-0039** (2026-12-26): Display modes: tasks need a parent unlock (also with no PIN, so refused), and a DELETE endpoint ends the unlock early. Tests added. Model: Haiku 5.5 (routine change). Opus check pending.
+- **HH-0040** (2026-12-26): Per-parent PINs (V4 reshaped to parent_pins, lockout per parent, unlock records the parent), PIN endpoints moved to /me/display-pin, end-unlock endpoint, PinFlowTest rewritten. Owner answer: each parent has their own PIN. Model: Haiku 5.5 (routine change). Opus check pending.
+- **HH-0041** (2026-12-26): Opus review of per-parent PINs (CHANGES REQUIRED: inactive or disabled parents could unlock; API.md still had the old endpoints; a missing index on pin_unlocks.account_id). Fixed: active and enabled check, docs and MODULES.md, the index, a test that removing a PIN ends its unlock and an inactive parent is refused. Model: Opus (specialist review). Recheck pending.
+- **HH-0042** (2026-12-26): Open unlocks end when their parent is disabled, inactive or removed (gate check and row delete), with a test. Model: Haiku 5.5 (routine change). Opus check pending.
+- **HH-0043** (2026-12-26): Opus check of HH-0042: CHANGES REQUIRED (the delete ran inside read-only transactions and failed at runtime). Fixed by making the two gate methods read-write transactional. Model: Opus (specialist review).
+- **HH-0044** (2026-12-26): Chooser member list for a display (GET /devices/me/members, HouseholdService.membersOf), with a test. Model: Haiku 5.5 (routine change). Opus check pending.

@@ -23,11 +23,12 @@ Phase 2, Foundation: **IN PROGRESS**. Owner approved Phase 2 start on 2026-12-25
 | Agent governance and model usage | IMPLEMENTED | `MODEL_USAGE.md` seeded |
 | Design system and UI Studio | NOT STARTED | Phase 3 |
 | Backend bootstrap | IMPLEMENTED | Phase 2. Spring Boot 4.2.1, Flyway baseline, health endpoint, ArchUnit check (ADR-020). Merged (PR #3). PostgreSQL 19 check runs in CI (`.github/workflows/backend.yml`); first CI run pending |
-| Frontend bootstrap | NOT STARTED | Phase 2 |
-| Household, calendar, tasks, rewards, planning, media, import | NOT STARTED | Phases 4 and 5 (household and account tables started in Phase 2) |
+| Frontend bootstrap | TESTING | Phase 2. `applications/househub-web`: React, TypeScript strict, Vite, Vitest; health status page; initial UI tokens. Stacked on PR #3 |
+| Household, calendar, tasks, rewards, planning, media, import | NOT STARTED | Phases 4 and 5 |
 | Deployment (Docker, Nginx) | NOT STARTED | Docker only (ADR-011) |
 
 | Children's profiles | IMPLEMENTED | Phase 2. GET and POST /api/v1/members for children, adult session only. Edit, avatars, PIN gate, and display access wait for pairing |
+| Display PIN | IMPLEMENTED | Phase 2 (ADR-026). Admin sets a 4-digit PIN with the current password. Display unlocks for 10 minutes, 5 wrong PINs lock for 15 minutes. Gate is ready but nothing calls it until events and tasks exist. Flow test is CI-only. Opus review pending |
 | Wall display pairing | IMPLEMENTED | Phase 2 (ADR-025). Admin issues a 10-minute single-use code, display exchanges it for a hashed-at-rest token. Flow test is CI-only. Opus review pending. Display PIN not yet built |
 | Rate limiting | IMPLEMENTED | Phase 2. Per-address window on sign-in and setup (ADR-023). Docker client-address check pending |
 | First-admin setup | IMPLEMENTED | Phase 2. One-time log code (ADR-022). Opus review pending |

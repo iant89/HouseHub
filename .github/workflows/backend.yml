@@ -32,6 +32,12 @@ jobs:
         working-directory: backend/househub-server
     steps:
       - uses: actions/checkout@v4
+      - name: Fail if node_modules is tracked
+        run: |
+          if git ls-files | grep -E '(^|/)node_modules/' | head -5 | grep . ; then
+            echo "node_modules must not be committed. Remove it from the index and keep it in .gitignore."
+            exit 1
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

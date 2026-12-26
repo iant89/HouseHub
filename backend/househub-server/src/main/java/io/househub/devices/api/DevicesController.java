@@ -4,10 +4,13 @@ import io.househub.core.ratelimit.RateLimitedException;
 import io.househub.core.ratelimit.RateLimiter;
 import io.househub.core.security.Caller;
 import io.househub.core.security.CallerResolver;
+import io.househub.devices.DeviceNotFoundException;
 import io.househub.devices.DeviceService;
+import io.househub.devices.PinService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
@@ -49,8 +52,13 @@ public class DevicesController {
     private final DeviceService devices;
     private final CallerResolver callers;
     private final RateLimiter rateLimiter;
+    private final PinService pins;
+    private final io.househub.household.HouseholdService households;
 
-    public DevicesController(DeviceService devices, CallerResolver callers, RateLimiter rateLimiter) {
+    public DevicesController(DeviceService devices, CallerResolver callers, RateLimiter rateLimiter, PinService pins,
+                             io.househub.household.HouseholdService households) {
+        this.households = households;
+        this.pins = pins;
         this.devices = devices;
         this.callers = callers;
         this.rateLimiter = rateLimiter;
@@ -99,6 +107,49 @@ public class DevicesController {
         return devices.resolveToken(token)
                 .map(p -> ResponseEntity.ok((Object) new DeviceMe(p.deviceId(), p.householdId(), p.kind())))
                 .orElseGet(this::unauthorised);
+    }
+
+    public record PinUnlockRequest(@NotNull UUID memberId, @NotBlank @Pattern(regexp = "^[0-9]{4}$") String pin) {
+    }
+
+    public record PinUnlocked(java.time.Instant expiresAt) {
+    }
+
+    /** The display ends its parent unlock on a switch to child mode or when it goes inactive. {id} must be the caller. */
+    @DeleteMapping("/{id}/pin-unlock")
+    public ResponseEntity<?> endUnlock(@PathVariable UUID id, HttpServletRequest request) {
+        DeviceService.DevicePrincipal device = bearer(request).orElse(null);
+        if (device == null) return unauthorised();
+        if (!device.deviceId().equals(id)) throw new DeviceNotFoundException();
+        pins.endUnlock(device);
+        return ResponseEntity.noContent().build();
+    }
+
+    /** The household's members for a display chooser. Device token only; no account data. */
+    @GetMapping("/me/members")
+    public ResponseEntity<?> members(HttpServletRequest request) {
+        DeviceService.DevicePrincipal device = bearer(request).orElse(null);
+        if (device == null) return unauthorised();
+        return ResponseEntity.ok(households.membersOf(device.householdId()));
+    }
+
+    /** A display unlocks for 10 minutes with one parent's PIN. The body names the parent (memberId). {id} must be the calling device. */
+    @PostMapping("/{id}/pin-unlock")
+    public ResponseEntity<?> unlockWithPin(@PathVariable UUID id, @Valid @RequestBody PinUnlockRequest body,
+                                           HttpServletRequest request) {
+        long wait = rateLimiter.retryAfterSeconds("pin-unlock", request.getRemoteAddr());
+        if (wait > 0) throw new RateLimitedException(wait);
+        DeviceService.DevicePrincipal device = bearer(request).orElse(null);
+        if (device == null) return unauthorised();
+        if (!device.deviceId().equals(id)) throw new DeviceNotFoundException();
+        PinService.Unlock unlock = pins.unlock(device, body.memberId(), body.pin());
+        return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "no-store").body(new PinUnlocked(unlock.expiresAt()));
+    }
+
+    private java.util.Optional<DeviceService.DevicePrincipal> bearer(HttpServletRequest request) {
+        String header = request.getHeader(HttpHeaders.AUTHORIZATION);
+        String token = header != null && header.startsWith("Bearer ") ? header.substring(7) : null;
+        return devices.resolveToken(token);
     }
 
     private ResponseEntity<Object> unauthorised() {

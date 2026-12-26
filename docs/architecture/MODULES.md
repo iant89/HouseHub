@@ -29,7 +29,7 @@ Each module exposes a service interface to other modules and owns its tables (DA
 - Depends on: `core`, `household` (an account belongs to an adult member).
 
 ### devices
-- Owns: `devices`, `device_pairing_codes`, `display_pin`, `pin_unlocks`.
+- Owns: `devices`, `device_pairing_codes`, `parent_pins`, `pin_unlocks`.
 - Provides: `DeviceService` (pairing, token verification, revoke), `PinService` (set, verify, unlock with expiry and lockout), and the `PinGate` check used by feature modules before a write from a display.
 - Depends on: `core`, `household`, `auth`.
 
