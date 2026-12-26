@@ -131,7 +131,7 @@ public class PinService {
      * Tasks from a display: only with an unexpired parent unlock. With no PIN set there is no unlock, so a display
      * cannot change tasks at all. Checking off a chore never calls this (ADR-017).
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public boolean mayEditTasks(DeviceService.DevicePrincipal device) {
         return hasUnlock(device.deviceId());
     }
@@ -140,7 +140,7 @@ public class PinService {
      * Events and members from a display: always needs an unexpired parent unlock (API.md section 6). The gate proves
      * that a parent unlocked the display, not who is standing at it (O-32).
      */
-    @Transactional(readOnly = true)
+    @Transactional
     public boolean mayEditEventsAndMembers(DeviceService.DevicePrincipal device) {
         return hasUnlock(device.deviceId());
     }
