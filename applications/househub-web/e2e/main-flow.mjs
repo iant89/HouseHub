@@ -38,7 +38,7 @@ try {
 
   await adminPage.getByLabel("Username").fill("ian");
   await adminPage.getByLabel("Password", { exact: true }).fill(PASSWORD);
-  await adminPage.getByRole("button", { name: "Sign in" }).click();
+  await adminPage.locator("form").getByRole("button", { name: "Sign in" }).click();
   await expect(adminPage.getByRole("heading", { name: "Connect a display" })).toBeVisible();
 
   // Family setup through the API: a child, and a PIN for Ian.
