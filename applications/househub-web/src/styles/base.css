@@ -14,3 +14,32 @@ body {
   font-size: var(--hh-font-size-title);
   margin: 0 0 var(--hh-space-4);
 }
+
+/* Phase 2 screens: touch-first, large targets on the wall display. */
+.hh-card { max-width: 32rem; margin: 2rem auto; padding: 1.5rem; background: #fff; border-radius: 1rem; box-shadow: 0 1px 4px rgb(0 0 0 / 0.1); }
+.hh-form { display: grid; gap: 0.9rem; }
+.hh-form label, .hh-card > label { display: grid; gap: 0.3rem; font-weight: 600; }
+.hh-form input, .hh-card input { font: inherit; padding: 0.6rem 0.7rem; border: 1px solid #b8c0cc; border-radius: 0.5rem; }
+.hh-button { font: inherit; font-weight: 600; padding: 0.7rem 1.2rem; border: 0; border-radius: 0.6rem; background: #2f6fd6; color: #fff; cursor: pointer; }
+.hh-button:disabled { opacity: 0.6; cursor: default; }
+.hh-big-button { min-height: 3.5rem; font-size: 1.25rem; }
+.hh-big { font-size: 1.5rem; letter-spacing: 0.2em; }
+.hh-error { color: #b42318; font-weight: 600; margin: 0; }
+.hh-lead { margin: 0.2rem 0 1rem; color: #3b4453; }
+.hh-nav { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; margin-top: 1rem; }
+.hh-link { font: inherit; background: none; border: 0; color: #2f6fd6; text-decoration: underline; cursor: pointer; }
+.hh-code { margin-top: 1rem; }
+.hh-code-value { font-size: 2rem; letter-spacing: 0.2em; font-weight: 700; }
+.hh-display { text-align: center; max-width: 64rem; margin: 0 auto; padding: 2rem 1.5rem; }
+.hh-group { margin: 1.5rem 0 2rem; text-align: center; }
+.hh-group-title { font-size: 1.4rem; margin: 0 0 1rem; color: #3b4453; }
+.hh-tiles { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 1.25rem; }
+.hh-tiles > li { width: 13rem; }
+.hh-tile { width: 100%; display: grid; justify-items: center; gap: 0.6rem; padding: 1.2rem 0.5rem; background: #fff; border: 3px solid; border-radius: 1rem; font: inherit; font-size: 1.15rem; font-weight: 600; cursor: pointer; min-height: 13rem; }
+.hh-avatar { width: 6rem; height: 6rem; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 2rem; font-weight: 700; }
+.hh-pin { max-width: 22rem; margin: 2rem auto; text-align: center; }
+.hh-dots { display: flex; gap: 1rem; justify-content: center; margin: 1rem 0; }
+.hh-dot { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 2px solid #3b4453; }
+.hh-dot-on { background: #3b4453; }
+.hh-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.7rem; }
+.hh-key { min-height: 4.2rem; font: inherit; font-size: 1.6rem; border-radius: 0.8rem; border: 1px solid #b8c0cc; background: #fff; cursor: pointer; }

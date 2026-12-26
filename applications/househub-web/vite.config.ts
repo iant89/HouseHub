@@ -15,6 +15,16 @@ export default defineConfig({
       },
     },
   },
+  preview: {
+    port: 4173,
+    strictPort: true,
+    proxy: {
+      "/api": {
+        target: process.env.HOUSEHUB_API_URL ?? "http://localhost:8080",
+        changeOrigin: false,
+      },
+    },
+  },
   test: {
     environment: "jsdom",
     globals: true,
