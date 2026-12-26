@@ -337,4 +337,20 @@ class PinFlowTest {
         unlock(deviceId, token, memberIdOf("ian"), IAN_PIN).andExpect(status().isConflict());
         assertThat(household).isNotNull();
     }
+
+    @Test
+    void deactivatingAParentEndsTheirOpenUnlockAtOnce() throws Exception {
+        seedHousehold();
+        Cookie ian = signIn("ian");
+        setPin(ian, PASSWORD, IAN_PIN).andExpect(status().isNoContent());
+        String paired = pairDisplay(ian);
+        String deviceId = JsonPath.read(paired, "$.deviceId");
+        String token = JsonPath.read(paired, "$.token");
+        unlock(deviceId, token, memberIdOf("ian"), IAN_PIN).andExpect(status().isOk());
+        assertThat(pins.mayEditEventsAndMembers(principal(deviceId))).isTrue();
+        jdbc.update("UPDATE family_members SET active = false WHERE display_name = 'ian'");
+        assertThat(pins.mayEditEventsAndMembers(principal(deviceId))).isFalse();
+        Integer rows = jdbc.queryForObject("SELECT count(*) FROM pin_unlocks", Integer.class);
+        assertThat(rows).isEqualTo(0);
+    }
 }

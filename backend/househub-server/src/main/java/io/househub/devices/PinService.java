@@ -151,11 +151,23 @@ public class PinService {
         jdbc.update("DELETE FROM pin_unlocks WHERE device_id = ?", device.deviceId());
     }
 
+    /**
+     * True when the display has an unexpired unlock by a parent who is still enabled and active. An unlock whose
+     * parent was disabled, deactivated or removed stops counting at once, and its row is deleted here.
+     */
     private boolean hasUnlock(UUID deviceId) {
-        Integer unlocked = jdbc.queryForObject(
-                "SELECT count(*) FROM pin_unlocks WHERE device_id = ? AND expires_at > ?", Integer.class,
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT id, account_id FROM pin_unlocks WHERE device_id = ? AND expires_at > ?",
                 deviceId, Timestamp.from(clock.instant()));
-        return unlocked != null && unlocked > 0;
+        boolean live = false;
+        for (Map<String, Object> row : rows) {
+            if (auth.isActiveParent((UUID) row.get("account_id"))) {
+                live = true;
+            } else {
+                jdbc.update("DELETE FROM pin_unlocks WHERE id = ?", row.get("id"));
+            }
+        }
+        return live;
     }
 
     private void requirePassword(Caller caller, String currentPassword) {

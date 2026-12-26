@@ -117,6 +117,15 @@ public class AuthService {
                 .orElse(false);
     }
 
+    /** True when the account is enabled and its member is still active. An open unlock is ignored once this is false. */
+    @Transactional(readOnly = true)
+    public boolean isActiveParent(UUID accountId) {
+        return accounts.findById(accountId)
+                .filter(acc -> acc.isEnabled())
+                .map(this::isMemberActive)
+                .orElse(false);
+    }
+
     /** The account id for a member who has a login, or empty. Used by the display PIN to find a parent's PIN. */
     @Transactional(readOnly = true)
     public Optional<UUID> accountIdForMember(UUID memberId) {
