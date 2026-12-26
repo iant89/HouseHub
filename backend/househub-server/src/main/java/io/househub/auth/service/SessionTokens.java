@@ -7,14 +7,14 @@ import java.security.SecureRandom;
 import java.util.Base64;
 
 /** Random session tokens. Only the SHA-256 hash is stored (DATABASE.md section 1). */
-final class SessionTokens {
+public final class SessionTokens {
 
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private SessionTokens() {
     }
 
-    static String newToken() {
+    public static String newToken() {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);

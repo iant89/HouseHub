@@ -65,11 +65,34 @@ class AuthFlowTest {
                 UUID.randomUUID(), accountMemberId, hasher.hash(PASSWORD));
     }
 
+    /** Fetches a CSRF token and returns the cookie to send. The same value goes in the X-CSRF-Token header. */
+    private jakarta.servlet.http.Cookie csrfCookie() throws Exception {
+        MvcResult result = mvc.perform(get("/api/v1/auth/csrf")).andExpect(status().isOk()).andReturn();
+        return result.getResponse().getCookie("househub_csrf") == null
+                ? null
+                : new jakarta.servlet.http.Cookie("househub_csrf", result.getResponse().getCookie("househub_csrf").getValue());
+    }
+
+    private org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder signIn(String password, jakarta.servlet.http.Cookie csrf) {
+        return post("/api/v1/auth/login")
+                .contentType("application/json")
+                .cookie(csrf)
+                .header("X-CSRF-Token", csrf.getValue())
+                .content("{\"username\":\"ian\",\"password\":\"" + password + "\"}");
+    }
+
     @Test
-    void loginSetsASecureSessionCookieAndMeReturnsTheAccount() throws Exception {
-        MvcResult login = mvc.perform(post("/api/v1/auth/login")
+    void signInWithoutACsrfTokenIsRefused() throws Exception {
+        mvc.perform(post("/api/v1/auth/login")
                         .contentType("application/json")
                         .content("{\"username\":\"ian\",\"password\":\"" + PASSWORD + "\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void loginSetsASecureSessionCookieAndMeReturnsTheAccount() throws Exception {
+        jakarta.servlet.http.Cookie csrf = csrfCookie();
+        MvcResult login = mvc.perform(signIn(PASSWORD, csrf))
                 .andExpect(status().isOk())
                 .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString("HttpOnly")))
                 .andExpect(header().string("Set-Cookie", org.hamcrest.Matchers.containsString("SameSite=Strict")))
@@ -89,37 +112,31 @@ class AuthFlowTest {
 
     @Test
     void logoutRevokesTheSession() throws Exception {
-        MvcResult login = mvc.perform(post("/api/v1/auth/login")
-                        .contentType("application/json")
-                        .content("{\"username\":\"ian\",\"password\":\"" + PASSWORD + "\"}"))
-                .andReturn();
+        jakarta.servlet.http.Cookie csrf = csrfCookie();
+        MvcResult login = mvc.perform(signIn(PASSWORD, csrf)).andReturn();
         jakarta.servlet.http.Cookie session = new jakarta.servlet.http.Cookie("househub_session",
                 login.getResponse().getCookie("househub_session").getValue());
 
-        mvc.perform(post("/api/v1/auth/logout").cookie(session)).andExpect(status().isNoContent());
+        mvc.perform(post("/api/v1/auth/logout").cookie(session, csrf).header("X-CSRF-Token", csrf.getValue()))
+                .andExpect(status().isNoContent());
         mvc.perform(get("/api/v1/auth/me").cookie(session)).andExpect(status().isUnauthorized());
     }
 
     @Test
     void wrongPasswordIsUnauthorisedWithAProblemBody() throws Exception {
-        mvc.perform(post("/api/v1/auth/login")
-                        .contentType("application/json")
-                        .content("{\"username\":\"ian\",\"password\":\"nope nope\"}"))
+        jakarta.servlet.http.Cookie csrf = csrfCookie();
+        mvc.perform(signIn("nope nope", csrf))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.code").value("INVALID_CREDENTIALS"));
     }
 
     @Test
     void fifthFailureLocksTheAccountEvenForTheRightPassword() throws Exception {
+        jakarta.servlet.http.Cookie csrf = csrfCookie();
         for (int i = 0; i < 5; i++) {
-            mvc.perform(post("/api/v1/auth/login")
-                            .contentType("application/json")
-                            .content("{\"username\":\"ian\",\"password\":\"wrong wrong\"}"))
-                    .andExpect(status().isUnauthorized());
+            mvc.perform(signIn("wrong wrong", csrf)).andExpect(status().isUnauthorized());
         }
-        mvc.perform(post("/api/v1/auth/login")
-                        .contentType("application/json")
-                        .content("{\"username\":\"ian\",\"password\":\"" + PASSWORD + "\"}"))
+        mvc.perform(signIn(PASSWORD, csrf))
                 .andExpect(status().isLocked())
                 .andExpect(header().exists("Retry-After"))
                 .andExpect(jsonPath("$.code").value("ACCOUNT_LOCKED"));

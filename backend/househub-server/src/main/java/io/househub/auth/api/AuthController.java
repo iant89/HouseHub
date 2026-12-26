@@ -1,6 +1,7 @@
 package io.househub.auth.api;
 
 import io.househub.auth.service.AuthService;
+import io.househub.auth.service.SessionTokens;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -44,6 +45,29 @@ public class AuthController {
     public AuthController(AuthService auth, AuthProperties properties) {
         this.auth = auth;
         this.properties = properties;
+    }
+
+    /** Issues the CSRF token. Call this before login, and send the value back in X-CSRF-Token. */
+    @GetMapping("/csrf")
+    public ResponseEntity<CsrfResponse> csrf() {
+        String token = SessionTokens.newToken();
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, csrfCookie(token).toString())
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .body(new CsrfResponse(token));
+    }
+
+    public record CsrfResponse(String token) {
+    }
+
+    private ResponseCookie csrfCookie(String value) {
+        // Readable by the page (no HttpOnly) so it can be sent back in the header. Not sent cross-site.
+        return ResponseCookie.from(CsrfFilter.CSRF_COOKIE, value)
+                .httpOnly(false)
+                .secure(properties.cookieSecure())
+                .sameSite("Strict")
+                .path("/")
+                .build();
     }
 
     @PostMapping("/login")
