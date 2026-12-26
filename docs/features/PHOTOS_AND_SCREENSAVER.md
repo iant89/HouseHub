@@ -1,6 +1,6 @@
 # Photos and Screensaver
 
-*Status: draft. P-1 decided by the owner (2026-12-26). P-15 to P-18 are picks by the coordinator, for the owner to confirm. Nothing here is built.*
+*Status: draft. P-1 decided by the owner (2026-12-26). P-2 to P-18 are open: some are coordinator picks, others are defaults, all for the owner to confirm. Nothing here is built.*
 
 This document designs two linked features: family photo albums that anyone allowed to manage photos can fill, and an idle screensaver on the wall display that shows one album in random order with motion effects. It is written from the owner's request (2026-12-26) and the existing documents. Where the owner has not decided, the text marks a **Proposal** and lists the question in section 8.
 
@@ -11,7 +11,7 @@ Ian asked for:
 - a screensaver that goes randomly through that album;
 - photo effects such as zooming in on a photo, and sliding.
 
-Sign-in, the display PIN and the wall display are designed in other documents (ADR-008, ADR-017, UI_ARCHITECTURE.md section 8). This feature depends on them and does not change them.
+Sign-in, the display PIN and the wall display are designed in other documents (ADR-008, ADR-017, UI_ARCHITECTURE.md section 8). This feature depends on them. It extends the PIN's scope to photos and screensaver settings, as the owner's rule requires (DECISIONS.md).
 
 ## 2. What is already decided
 
@@ -19,7 +19,7 @@ Sign-in, the display PIN and the wall display are designed in other documents (A
 |-------|--------|------------------------|
 | The PIN keeps kids out of anything that can make modifications; chores need no PIN (owner, 2026-12-25 20:26 ET; ADR-017 for events and tasks) | DECISIONS.md, owner rule | Uploading or editing photos on a display counts as a change and needs a parent unlock. |
 | Only admins change network settings and provision devices; members do everything else | O-1 | Members manage albums and photos. Who may change screensaver settings is open (P-15).
-| Touching an inactive display opens the profile list; a child taps their own name and picture | UI_ARCHITECTURE.md section 8, O-33 | Touching the screensaver leaves it and opens the profile list. |
+| Touching an inactive display opens the profile list; a child taps their own name and picture (owner, 2026-12-25 20:26 ET; recorded in DECISIONS.md) | Owner rule | Touching the screensaver leaves it and opens the profile list. |
 | An adult session on a display keeps adult rights for 10 minutes | O-34 | Whether an adult session needs the PIN for uploads in that window is open (P-16). |
 | Photo files live in `core` storage on the server; the photo upload limit is 25 MB | MODULES.md, API.md 3.5 | Photos stay on the home server. No upload to a third-party service. |
 | Albums and album photos are stored in `albums` and `album_photos`; bytes in `storage_files` | DATABASE.md section 3 (media) | No new tables are needed for version 1. |
@@ -34,7 +34,7 @@ Everything in this section is a **Proposal** unless section 2 says otherwise.
 - **Albums.** An album has a name and an ordered list of photos (`album_photos.position`). It may have a caption per photo (MASTER_PROMPT section 6, Captions).
 - **Upload.** A member or admin uploads one or more images from a phone, tablet or computer. Uploads are multipart requests to `POST /files` with the purpose `photo` (API.md 3.5). The server detects the real type from the content, not the file name.
 - **Accepted types.** JPEG, PNG and HEIC. The owner uses iPhones. Browsers may or may not convert HEIC to JPEG before upload, depending on the iOS version and picker setting, so the server accepts HEIC and converts it to JPEG itself (P-8, recommendation adopted as the default). The decoder is chosen at implementation.
-- **Stored copy.** The original is kept. The server applies the EXIF orientation once on upload, so rotated phone photos display upright. Colour profiles are converted to sRGB on load so colours do not shift on the display.
+- **Stored copy.** Only a re-encoded copy is stored, as set in P-17. The server applies the EXIF orientation once on upload, so rotated phone photos display upright, and removes all metadata including GPS. Colour profiles are converted to sRGB on load so colours do not shift on the display.
 - **Remove.** Removing a photo from an album does not delete the file. Deleting a photo is a soft delete (API.md 3.5) and removes it from every album (**Proposal**; P-10 asks about retention).
 - **Reorder.** Members can reorder photos in an album. The order is used only when the screensaver is set to play in order (section 5).
 
@@ -135,7 +135,7 @@ Only P-1 is decided. Every other item is a recommendation, a default, or a coord
 - **P-5. Time per photo.** Recommendation: 10 seconds by default, set per display, between 5 and 60 seconds.
 - **P-6. When the screensaver starts.** Recommendation: after 5 minutes with no touch, set per display. This ties to the timing questions in O-7.
 - **P-7. Effects for version 1. Default (coordinator, owner to confirm):** crossfade, slide and zoom (section 5.3).
-- **P-8. Photo formats. Default (coordinator, owner to confirm):** JPEG, PNG and HEIC accepted; the server converts HEIC to JPEG on upload rather than relying on the browser. Reason: the owner uses iPhones, and iOS browsers do not reliably convert HEIC before upload. The two stored copies (original and converted) need a link between files that the current schema lacks (schema impact open).
+- **P-8. Photo formats. Default (coordinator, owner to confirm):** JPEG, PNG and HEIC accepted; the server converts HEIC to JPEG on upload rather than relying on the browser. Reason: the owner uses iPhones, and iOS browsers do not reliably convert HEIC before upload. Only the converted copy is stored (P-17), so no link between two files is needed.
 - **P-9. Captions on the screensaver.** Recommendation: off by default, on per album.
 - **P-10. Deleting photos.** Recommendation: deleting removes the photo from all albums (soft delete). How long are deleted files kept before they are removed from disk?
 - **P-11. Offline display. Default (coordinator, owner to confirm):** the display caches the photos of its screensaver album and plays them, read-only, when the server is unreachable. Nothing new can be uploaded while offline. Open technical issue: a service worker needs a secure context, and the home network is HTTP only (O-44), so the cache must be designed another way.
@@ -161,4 +161,4 @@ Only P-1 is decided. Every other item is a recommendation, a default, or a coord
 
 - `API.md`: section 3.5 (`POST` and `DELETE /files`), the PIN gating text, section 6 (display unlock rights, and rows for photo uploads, albums and screensaver settings). Section 3.2 `PATCH /devices/{id}` still says "adult" and is left to the device and PIN work. `DATABASE.md` is unchanged. Version 1 needs no new table. The per-parent PIN (P-16) does need a schema change, which is not made here.
 - No code is written. Implementation follows the Phase 5 and Phase 6 threads.
-- Model assignment and review: drafted as routine documentation (Haiku 5.5). It sets out authorisation rules, so an Opus review applies under CODE_REVIEW_POLICY.md. The first Opus review returned CHANGES REQUIRED; see MODEL_USAGE.md (HH-0028). This PR is not ready to merge until P-15 to P-18 are answered or marked open and the review is rechecked.
+- Model assignment and review: drafted as routine documentation (Haiku 5.5). It sets out authorisation rules, so an Opus review applies under CODE_REVIEW_POLICY.md. The first Opus review returned CHANGES REQUIRED; see MODEL_USAGE.md (HH-0028).

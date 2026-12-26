@@ -423,8 +423,8 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Escalated: No
 - Previous Model: None
 - Escalation Reason: None
-- Outcome: Draft written. API.md and DATABASE.md not changed; a conflict in the API.md upload row is noted for owner decision (P-1).
-- Review Status: Not reviewed. Opus review required before any authorisation or PIN code.
+- Outcome: Draft written, then updated after two Opus reviews (HH-0028, HH-0029). API.md section 6 and 3.5 aligned with the owner's PIN rule; DATABASE.md not changed.
+- Review Status: Reviewed twice (HH-0028, HH-0029). Opus review required before any authorisation or PIN code.
 
 ## Escalation History
 
@@ -435,6 +435,7 @@ No escalations recorded.
 - **HH-0002** (2026-12-25): Phase 1 documentation. Outcome: CHANGES REQUIRED (1 critical, 6 major). The reviewer's findings were applied to PR #1.
 - **HH-0003** (2026-12-25): Recheck after owner decisions. Outcome: CHANGES REQUIRED (0 critical, 3 major, 7 minor). Fixes applied to PR #1 (dependency rules, status consistency, overrides, sync scope question).
 
+- **HH-0029** (2026-12-26): Opus recheck of the photos design (PR #14). Outcome: CHANGES REQUIRED (0 critical, 3 major). Major: API.md file auth cell, stored-copy contradiction, and an unconfirmed pick shown as settled. Fixed in the following commit, along with minor labels. Not rechecked by Opus after that; the Project Lead checked the edits.
 - **HH-0028** (2026-12-26): Read-only Opus review of the photos and screensaver design draft (PR #14). Outcome: CHANGES REQUIRED (0 critical, 8 major, several minor). Majors: screensaver settings permission (P-15), adult sessions and the PIN (P-16), incomplete API.md alignment, the owner rule not recorded in DECISIONS.md, and upload security (P-17). Findings on the owner rule, the API upload row and the open questions were applied in the follow-up commit. P-15 to P-18 remain owner questions. Recheck pending.
 
 ## Model Policy Exceptions

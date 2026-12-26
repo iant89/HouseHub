@@ -54,7 +54,7 @@ Login attempts are rate limited per account and per client address. After repeat
 | POST | `/devices` | adult | Create a pairing code (single use, expires per O-24) for a new display. |
 | POST | `/devices/pair` | none, pairing code | Exchange the code for a device token (one time). |
 | GET | `/devices` | adult | List devices and last seen time. |
-| PATCH | `/devices/{id}` | adult | Rename, change config. |
+| PATCH | `/devices/{id}` | adult | Rename, change config. Screensaver settings in config are a proposed exception to O-1 (`features/PHOTOS_AND_SCREENSAVER.md`, P-15, owner to confirm). |
 | DELETE | `/devices/{id}` | adult | Revoke the token. |
 | PUT | `/household/display-pin` | adult | Set or change the 4-digit PIN. Requires the current password. |
 | DELETE | `/household/display-pin` | adult | Remove the PIN. |
@@ -122,9 +122,9 @@ Sync runs in the background on a schedule and on change (outbox, DATABASE.md 4.4
 
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
-| POST | `/files` | adult, or any with purpose | Upload. Multipart. Max size per purpose (for example avatar 5 MB, photo 25 MB). A photo upload from a display needs an unexpired parent unlock, or an adult session on that display within its window (`features/PHOTOS_AND_SCREENSAVER.md`, P-16). Photos are re-encoded on the server and metadata, including GPS, is removed (P-17). |
+| POST | `/files` | adult session, or a display with an unexpired parent unlock (for photos), or any device with a purpose that needs no unlock | Upload. Multipart. Max size per purpose (for example avatar 5 MB, photo 25 MB). A photo upload from a display needs an unexpired parent unlock, or an adult session on that display within its window (`features/PHOTOS_AND_SCREENSAVER.md`, P-16). Photos are re-encoded on the server and metadata, including GPS, is removed (P-17). Per-parent unlocks need a schema change (P-16). |
 | GET | `/files/{id}` | any | Download. Served with the stored MIME type, `X-Content-Type-Options: nosniff`, and `Content-Disposition: attachment` for non-image types. |
-| DELETE | `/files/{id}` | owner or adult | Soft delete. From a display, needs the same unlock as an upload. |
+| DELETE | `/files/{id}` | owner or adult session; a display needs an unexpired parent unlock for photos | Soft delete. |
 
 Upload limits for text fields are the API limits in section 1 (200 characters for titles, 10,000 for descriptions, 300 for locations). The database allows larger values only so that provider data is never truncated (DATABASE.md).
 
@@ -213,9 +213,9 @@ A child picks their profile by tapping their name and picture on the display. Th
 | Backups and audit log | yes | yes | no | no | no |
 | Pair, revoke or configure devices | no | yes | no | no | no |
 | Network settings | no | yes | no | no | no |
-| Upload files and photos (photo uploads from a display need a parent PIN unlock, ADR-017) | yes | yes | no | yes, by a parent | no |
+| Upload files and photos (photo uploads from a display need a parent PIN unlock, per the owner's PIN rule in DECISIONS.md) | yes | yes | no | yes, by a parent | no |
 | Create, rename or delete albums; remove or reorder photos | yes | yes | no | yes, by a parent | no |
-| Change a display's screensaver settings | yes | yes | no | yes, by a parent | no |
+| Change a display's screensaver settings (P-15, owner to confirm; exception to O-1) | yes | yes | no | yes, by a parent | no |
 | WebSocket `sync` topic | yes | yes | no | no | no |
 
 Notes:
