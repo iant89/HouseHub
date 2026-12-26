@@ -426,7 +426,6 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Outcome: Pending
 - Review Status: Pending
 
-### Assignment: HH-0028 (photo screensaver design, see entry below)
 - Date: 2026-12-26
 - Thread: Design photo album screensaver
 - Agent Role: Project Lead (main session), documentation
