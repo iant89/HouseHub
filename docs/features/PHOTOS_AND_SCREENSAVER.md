@@ -1,6 +1,6 @@
 # Photos and Screensaver
 
-*Status: draft. P-1 decided by the owner (2026-12-26). Other questions are open; defaults are marked as such. Opus review found further open items (P-15 to P-18). Nothing here is built.*
+*Status: draft. P-1 decided by the owner (2026-12-26). P-15 to P-18 are picks by the coordinator, for the owner to confirm. Nothing here is built.*
 
 This document designs two linked features: family photo albums that anyone allowed to manage photos can fill, and an idle screensaver on the wall display that shows one album in random order with motion effects. It is written from the owner's request (2026-12-26) and the existing documents. Where the owner has not decided, the text marks a **Proposal** and lists the question in section 8.
 
@@ -126,7 +126,7 @@ ROADMAP.md currently lists the screensaver in both Phase 5 and Phase 6; Phase 6 
 
 ## 8. Questions for the owner
 
-Each question has a recommendation or a default. Only P-1 is decided. Defaults are the coordinator's and are for the owner to confirm.
+Only P-1 is decided. Every other item is a recommendation, a default, or a coordinator pick, and the owner is asked to confirm it.
 
 - **P-1. Who uploads photos from a display? DECIDED 2026-12-26 (owner):** a PIN keeps kids out of anything that makes modifications. Uploads from a display need a parent's PIN unlock. A display with no unlock cannot upload.
 - **P-2. Can children view albums?** Already the case in API.md section 6 (view: yes). Owner to confirm. Children cannot create, upload or remove photos.
@@ -142,13 +142,23 @@ Each question has a recommendation or a default. Only P-1 is decided. Defaults a
 - **P-12. Photo shape.** Recommendation: crop to fill the display. Or should a photo that does not fit be shown whole, with bars?
 - **P-13. Timing of albums.** Recommendation: keep albums in Phase 5 and the screensaver in Phase 6, as the roadmap already has them. Does Ian want albums earlier?
 - **P-14. Reduced motion.** Recommendation: when the browser asks for reduced motion, use crossfade only. Is that acceptable?
-- **P-15. Who changes screensaver settings?** Recommendation: adults on their own device, and a parent with a PIN unlock on a display. Not a child. API.md is admin-only for device configuration and says "adult" for `PATCH /devices/{id}`; that inconsistency is also open.
-- **P-16. Adult sessions on displays and the PIN.** Does an adult signed in on a display (O-34, 10 minutes) need a PIN unlock to upload or change albums? Recommendation: yes, because the owner's rule is about modifications, not sign-in. API.md says adult accounts are not asked for the PIN, so this needs an owner answer.
-- **P-17. Upload safety.** Still to specify: pixel and file-size limits against decompression bombs; isolating the HEIC decoder; stripping GPS metadata from copies that displays can download; batch and storage quotas; recording who uploaded when a display does it (`uploaded_by_account_id` is empty for display uploads); behaviour when an unlock expires during a batch (return `403 PIN_REQUIRED` and keep the selection, UI_ARCHITECTURE.md section 8); behaviour when no PIN is set (the PIN is optional).
-- **P-18. Screensaver schedules.** MASTER_PROMPT lists display schedules. Recommendation: not in version 1; idle trigger only. Owner to confirm.
+- **P-15. Who changes screensaver settings? Pick (coordinator, owner to confirm):** adults on their own device, and a parent with a PIN unlock on a display. Not a child. API.md section 6 now says so. API.md 3.2 still says "adult" for `PATCH /devices/{id}`; that row is for the device and PIN work to align.
+- **P-16. Parents on displays. Pick (coordinator, owner to confirm):** a parent who has entered their PIN on the display, or signed in there with their password, is not asked again while that unlock is active. The unlock ends after 10 minutes, on switching to a child, or when the display goes inactive. Nobody else can upload or change albums there. Schema impact: each parent has their own PIN (owner decision), but `display_pin` in DATABASE.md and the PIN rows in API.md hold one PIN per household. That model change belongs to the device and PIN work and is not made here.
+- **P-17. Upload safety. Pick (coordinator, owner to confirm), as settings with these starting values:**
+  - Accepted types: JPEG, PNG, HEIC. Checked by content, not file name.
+  - Max file size: 25 MB (existing API limit).
+  - Max longest side: 8000 px. Max total pixels: 40 megapixels, to block decompression bombs.
+  - Max files per upload request: 50.
+  - Household photo storage quota: 20 GB.
+  - Every upload is decoded and re-encoded on the server to JPEG. EXIF orientation is applied once, and all metadata, including GPS, is removed. Only the re-encoded copy is stored. This also removes the need for two linked files for HEIC (P-8).
+  - The HEIC decoder runs in a separate process, or is isolated another way; the choice is made at implementation.
+  - Uploads from a display record the display and the unlocked parent, since `uploaded_by_account_id` is empty for display uploads.
+  - If an unlock expires during a batch, the server returns `403 PIN_REQUIRED`, and the browser keeps the selection (UI_ARCHITECTURE.md section 8).
+  - With no PIN set, uploads from a display are allowed only by an adult session in the 10-minute window (P-16).
+- **P-18. Screensaver schedules. Pick (coordinator, owner to confirm):** none in version 1. Idle trigger only.
 
 ## 9. What this PR changes
 
-- `API.md` section 6: the upload row for a display with no unlock is now "no", and an unlocked display is "yes, by a parent", matching section 4. Other API.md rows that mention files and photos (sections 3.2, 3.5 and the PIN gating text) are not yet aligned; this is open for the next change. `DATABASE.md` is unchanged. Version 1 needs no new table, but the HEIC stored-copy link (P-8) and the upload safety items (P-17) may need schema changes.
+- `API.md`: section 3.5 (`POST` and `DELETE /files`), the PIN gating text, section 6 (display unlock rights, and rows for photo uploads, albums and screensaver settings). Section 3.2 `PATCH /devices/{id}` still says "adult" and is left to the device and PIN work. `DATABASE.md` is unchanged. Version 1 needs no new table. The per-parent PIN (P-16) does need a schema change, which is not made here.
 - No code is written. Implementation follows the Phase 5 and Phase 6 threads.
 - Model assignment and review: drafted as routine documentation (Haiku 5.5). It sets out authorisation rules, so an Opus review applies under CODE_REVIEW_POLICY.md. The first Opus review returned CHANGES REQUIRED; see MODEL_USAGE.md (HH-0028). This PR is not ready to merge until P-15 to P-18 are answered or marked open and the review is rechecked.
