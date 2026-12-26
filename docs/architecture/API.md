@@ -54,13 +54,13 @@ Login attempts are rate limited per account and per client address. After repeat
 | POST | `/devices` | adult | Create a pairing code (single use, expires per O-24) for a new display. |
 | POST | `/devices/pair` | none, pairing code | Exchange the code for a device token (one time). |
 | GET | `/devices` | adult | List devices and last seen time. |
-| PATCH | `/devices/{id}` | adult | Rename, change config. |
+| PATCH | `/devices/{id}` | adult | Rename, change config. Screensaver settings in config are a proposed exception to O-1 (`features/PHOTOS_AND_SCREENSAVER.md`, P-15, owner to confirm). |
 | DELETE | `/devices/{id}` | adult | Revoke the token. |
 | PUT | `/household/display-pin` | adult | Set or change the 4-digit PIN. Requires the current password. |
 | DELETE | `/household/display-pin` | adult | Remove the PIN. |
 | POST | `/devices/{id}/pin-unlock` | device | Body `{ "pin": "1234" }`. Returns `{ "expiresAt": ... }` on success. `{id}` must be the calling device, otherwise 404. Rate limited, with lockout after repeated failures. |
 
-PIN gating: when a request comes from a display device, adding or editing events and tasks, and adding, editing or deleting members, requires an unexpired unlock for that device. Adding, editing or deleting events is for parents only (O-32), so a display with no unlock cannot do it. Checking off a chore or task completion does not need the PIN. If no PIN is set, no unlock is needed for tasks. Changing or removing the PIN expires all existing unlocks. Adult accounts on any device are not asked for the PIN.
+PIN gating: when a request comes from a display device, adding or editing events and tasks, adding, editing or deleting members, uploading or removing photos, changing albums, and changing a display's screensaver settings require an unexpired unlock for that device. Adding, editing or deleting events is for parents only (O-32), so a display with no unlock cannot do it. Checking off a chore or task completion does not need the PIN. If no PIN is set, no unlock is needed for tasks. Changing or removing the PIN expires all existing unlocks. Adult accounts on any device are not asked for the PIN.
 
 ### 3.3 Calendar
 
@@ -122,9 +122,9 @@ Sync runs in the background on a schedule and on change (outbox, DATABASE.md 4.4
 
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
-| POST | `/files` | adult, or any with purpose | Upload. Multipart. Max size per purpose (for example avatar 5 MB, photo 25 MB). |
+| POST | `/files` | adult session, or a display with an unexpired parent unlock (for photos) | Upload. Multipart. Max size per purpose (for example avatar 5 MB, photo 25 MB). A photo upload from a display needs an unexpired parent unlock, or an adult session on that display within its window (`features/PHOTOS_AND_SCREENSAVER.md`, P-16). Photos are re-encoded on the server and metadata, including GPS, is removed (P-17). Per-parent unlocks need a schema change (P-16). |
 | GET | `/files/{id}` | any | Download. Served with the stored MIME type, `X-Content-Type-Options: nosniff`, and `Content-Disposition: attachment` for non-image types. |
-| DELETE | `/files/{id}` | owner or adult | Soft delete. |
+| DELETE | `/files/{id}` | owner or adult session; a display needs an unexpired parent unlock for photos | Soft delete. |
 
 Upload limits for text fields are the API limits in section 1 (200 characters for titles, 10,000 for descriptions, 300 for locations). The database allows larger values only so that provider data is never truncated (DATABASE.md).
 
@@ -193,7 +193,7 @@ Decided by the owner (O-1, 2026-12-25): there are two kinds of adult. An **admin
 | Adult (admin or member) on their own device | Session cookie | Adult rights; admin adds the device and network rights |
 | Adult session on a display | Session cookie, with `device_id` and `adult_rights_until` set | Adult rights until `adult_rights_until`, then display rights (O-34) |
 | Display, no unlock | Device token | Display rights: view, chore check-off, reward requests (for a picked profile) |
-| Display, PIN unlocked | Device token plus an unexpired `pin_unlocks` row | Display rights plus event and task edits, by a parent (O-32) |
+| Display, PIN unlocked | Device token plus an unexpired `pin_unlocks` row | Display rights plus event and task edits, by a parent (O-32), and photo and album changes and screensaver settings (`features/PHOTOS_AND_SCREENSAVER.md`) |
 
 A child picks their profile by tapping their name and picture on the display. This is a way to choose a person, not a login, so a child could tap another profile. Every action taken that way is recorded under the picked profile as *claimed*.
 
@@ -213,7 +213,9 @@ A child picks their profile by tapping their name and picture on the display. Th
 | Backups and audit log | yes | yes | no | no | no |
 | Pair, revoke or configure devices | no | yes | no | no | no |
 | Network settings | no | yes | no | no | no |
-| Upload files and photos | yes | yes | upload only | yes | no |
+| Upload files and photos (photo uploads from a display need a parent PIN unlock, per the owner's PIN rule in DECISIONS.md) | yes | yes | no | yes, by a parent | no |
+| Create, rename or delete albums; remove or reorder photos | yes | yes | no | yes, by a parent | no |
+| Change a display's screensaver settings (P-15, owner to confirm; exception to O-1) | yes | yes | no | yes, by a parent | no |
 | WebSocket `sync` topic | yes | yes | no | no | no |
 
 Notes:

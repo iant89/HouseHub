@@ -141,6 +141,7 @@ ADR-008 and ADR-017 decide the following for the wall display:
 
 - An optional 4-digit parent PIN exists.
 - The PIN covers adding and editing events and tasks (ADR-017). Its scope for family members and for non-chore tasks is open (O-5, section 11, question 9).
+- The owner's wider rule also covers photo uploads, album changes and screensaver settings, so they need a parent's unlock on a display. See `features/PHOTOS_AND_SCREENSAVER.md` (P-1, P-15, P-16).
 - Checking off chores never prompts for the PIN. Children can check off chores freely.
 
 ### Parent PIN on displays
