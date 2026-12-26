@@ -1,6 +1,6 @@
 # Photos and Screensaver
 
-*Status: draft. P-1 decided by the owner (2026-12-26). P-2 to P-18 are open: some are coordinator picks, others are defaults, all for the owner to confirm. Nothing here is built.*
+*Status: draft. P-1 and P-13 decided by the owner (2026-12-26). P-2 to P-12 and P-14 to P-18 are defaults, which the owner has not objected to and which are easy to change later. P-16 also needs a per-parent PIN schema change in the device and PIN work. Nothing here is built.*
 
 This document designs two linked features: family photo albums that anyone allowed to manage photos can fill, and an idle screensaver on the wall display that shows one album in random order with motion effects. It is written from the owner's request (2026-12-26) and the existing documents. Where the owner has not decided, the text marks a **Proposal** and lists the question in section 8.
 
@@ -129,22 +129,22 @@ ROADMAP.md currently lists the screensaver in both Phase 5 and Phase 6; Phase 6 
 Only P-1 is decided. Every other item is a recommendation, a default, or a coordinator pick, and the owner is asked to confirm it.
 
 - **P-1. Who uploads photos from a display? DECIDED 2026-12-26 (owner):** a PIN keeps kids out of anything that makes modifications. Uploads from a display need a parent's PIN unlock. A display with no unlock cannot upload.
-- **P-2. Can children view albums?** Already the case in API.md section 6 (view: yes). Owner to confirm. Children cannot create, upload or remove photos.
-- **P-3. Which album does a screensaver use? Default (coordinator, owner to confirm):** one album per display. Later: all photos, or several albums.
+- **P-2. Can children view albums? Default (owner did not object; easy to change):** yes, view only, as API.md section 6 already says. Children cannot create, upload or remove photos.
+- **P-3. Which album does a screensaver use? Default (owner did not object; easy to change):** one album per display. Later: all photos, or several albums.
 - **P-4. Order and effect choice.** Recommendation: shuffle with no repeat until all photos are shown, and random effects from a set the adult chooses. Is true random order wanted instead?
 - **P-5. Time per photo.** Recommendation: 10 seconds by default, set per display, between 5 and 60 seconds.
 - **P-6. When the screensaver starts.** Recommendation: after 5 minutes with no touch, set per display. This ties to the timing questions in O-7.
-- **P-7. Effects for version 1. Default (coordinator, owner to confirm):** crossfade, slide and zoom (section 5.3).
-- **P-8. Photo formats. Default (coordinator, owner to confirm):** JPEG, PNG and HEIC accepted; the server converts HEIC to JPEG on upload rather than relying on the browser. Reason: the owner uses iPhones, and iOS browsers do not reliably convert HEIC before upload. Only the converted copy is stored (P-17), so no link between two files is needed.
+- **P-7. Effects for version 1. Default (owner did not object; easy to change):** crossfade, slide and zoom (section 5.3).
+- **P-8. Photo formats. Default (owner did not object; easy to change):** JPEG, PNG and HEIC accepted; the server converts HEIC to JPEG on upload rather than relying on the browser. Reason: the owner uses iPhones, and iOS browsers do not reliably convert HEIC before upload. Only the converted copy is stored (P-17), so no link between two files is needed.
 - **P-9. Captions on the screensaver.** Recommendation: off by default, on per album.
 - **P-10. Deleting photos.** Recommendation: deleting removes the photo from all albums (soft delete). How long are deleted files kept before they are removed from disk?
-- **P-11. Offline display. Default (coordinator, owner to confirm):** the display caches the photos of its screensaver album and plays them, read-only, when the server is unreachable. Nothing new can be uploaded while offline. Open technical issue: a service worker needs a secure context, and the home network is HTTP only (O-44), so the cache must be designed another way.
+- **P-11. Offline display. Default (owner did not object; easy to change):** the display caches the photos of its screensaver album and plays them, read-only, when the server is unreachable. Nothing new can be uploaded while offline. Open technical issue: a service worker needs a secure context, and the home network is HTTP only (O-44), so the cache must be designed another way.
 - **P-12. Photo shape.** Recommendation: crop to fill the display. Or should a photo that does not fit be shown whole, with bars?
-- **P-13. Timing of albums. Open.** Recommendation: keep albums in Phase 5 and the screensaver in Phase 6, as the roadmap already has them. Owner's reply (2026-12-26): "photos should always be there", meaning photos should stay after the calendar and chores or come sooner. Unclear, so the coordinator is asking Ian what it means. Do not change the roadmap until that is answered.
+- **P-13. Timing of albums. Settled (owner, 2026-12-26):** the team chooses when photos are built. Keep the roadmap order: albums in Phase 5, screensaver in Phase 6. The owner's earlier words, "photos should always be there", are recorded as written.
 - **P-14. Reduced motion.** Recommendation: when the browser asks for reduced motion, use crossfade only. Is that acceptable?
-- **P-15. Who changes screensaver settings? Pick (coordinator, owner to confirm):** adults on their own device, and a parent with a PIN unlock on a display. Not a child. API.md section 6 now says so. API.md 3.2 still says "adult" for `PATCH /devices/{id}`; that row is for the device and PIN work to align.
-- **P-16. Parents on displays. Pick (coordinator, owner to confirm):** a parent who has entered their PIN on the display, or signed in there with their password, is not asked again while that unlock is active. The unlock ends after 10 minutes, on switching to a child, or when the display goes inactive. Nobody else can upload or change albums there. Schema impact: each parent has their own PIN (owner decision), but `display_pin` in DATABASE.md and the PIN rows in API.md hold one PIN per household. That model change belongs to the device and PIN work and is not made here.
-- **P-17. Upload safety. Pick (coordinator). Owner confirmed (2026-12-26) that HouseHub may keep a smaller copy of each photo instead of the original.** Starting values:
+- **P-15. Who changes screensaver settings? Default (owner did not object; easy to change):** adults on their own device, and a parent with a PIN unlock on a display. Not a child. API.md section 6 now says so. API.md 3.2 still says "adult" for `PATCH /devices/{id}`; that row is for the device and PIN work to align.
+- **P-16. Parents on displays. Default (owner did not object):** a parent who has entered their PIN on the display, or signed in there with their password, is not asked again while that unlock is active. The unlock ends after 10 minutes, on switching to a child, or when the display goes inactive. Nobody else can upload or change albums there. Schema impact: each parent has their own PIN (owner decision), but `display_pin` in DATABASE.md and the PIN rows in API.md hold one PIN per household. That model change belongs to the device and PIN work and is not made here.
+- **P-17. Upload safety. Owner confirmed (2026-12-26) that HouseHub may keep a smaller copy of each photo instead of the original.** Starting values (settings):
   - Accepted types: JPEG, PNG, HEIC. Checked by content, not file name.
   - Max file size: 25 MB (existing API limit).
   - Max input: 12000 px on the longest side and 60 megapixels in total, to accept a 48-megapixel iPhone photo (about 8064 by 6048) and to block decompression bombs. Larger inputs are rejected.
@@ -155,7 +155,7 @@ Only P-1 is decided. Every other item is a recommendation, a default, or a coord
   - Uploads from a display record the display and the unlocked parent, since `uploaded_by_account_id` is empty for display uploads.
   - If an unlock expires during a batch, the server returns `403 PIN_REQUIRED`, and the browser keeps the selection (UI_ARCHITECTURE.md section 8).
   - With no PIN set, uploads from a display are allowed only by an adult session in the 10-minute window (P-16).
-- **P-18. Screensaver schedules. Pick (coordinator, owner to confirm):** none in version 1. Idle trigger only.
+- **P-18. Screensaver schedules. Default (owner did not object; easy to change):** none in version 1. Idle trigger only.
 
 ## 9. What this PR changes
 
