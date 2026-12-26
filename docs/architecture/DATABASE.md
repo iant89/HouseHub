@@ -164,6 +164,7 @@ CREATE TABLE pin_unlocks (                          -- short-lived grant per dis
   created_at  timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX pin_unlocks_device_idx ON pin_unlocks (device_id, expires_at);
+CREATE INDEX pin_unlocks_account_idx ON pin_unlocks (account_id);
 ```
 
 ADR-017 and ADR-026: each parent has their own PIN. A display unlocks with one parent's PIN, and that unlock gates adding and editing events and tasks on the display. Checking off a chore never needs it. Scope rules are in API.md section 3.2. The unlock length is open (O-7).
