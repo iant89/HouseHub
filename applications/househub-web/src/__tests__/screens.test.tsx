@@ -6,6 +6,19 @@ import { PinPad } from "../screens/PinPad";
 import { DisplayChooserScreen } from "../screens/DisplayChooserScreen";
 import { saveDisplay } from "../screens/displayStorage";
 
+/** Node 26 ships its own experimental localStorage that can shadow jsdom's, so tests use an in-memory store. */
+function memoryStorage(): Storage {
+  const data = new Map<string, string>();
+  return {
+    get length() { return data.size; },
+    clear: () => data.clear(),
+    getItem: (key: string) => (data.has(key) ? data.get(key)! : null),
+    key: (index: number) => Array.from(data.keys())[index] ?? null,
+    removeItem: (key: string) => { data.delete(key); },
+    setItem: (key: string, value: string) => { data.set(key, String(value)); },
+  };
+}
+
 function json(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json", ...headers } });
 }
@@ -55,9 +68,12 @@ describe("PinPad", () => {
 });
 
 describe("display chooser", () => {
+  beforeEach(() => {
+    vi.stubGlobal("localStorage", memoryStorage());
+  });
   afterEach(() => {
     vi.unstubAllGlobals();
-    window.localStorage.clear();
+    localStorage.clear();
   });
 
   it("lists parents and children, and a child opens the child version without a PIN", async () => {
@@ -82,9 +98,12 @@ describe("display chooser", () => {
 });
 
 describe("App", () => {
+  beforeEach(() => {
+    vi.stubGlobal("localStorage", memoryStorage());
+  });
   afterEach(() => {
     vi.unstubAllGlobals();
-    window.localStorage.clear();
+    localStorage.clear();
   });
 
   it("shows the admin sign-in form when no display is paired", () => {
@@ -101,3 +120,30 @@ describe("App", () => {
     await waitFor(() => expect(screen.getByRole("button", { name: /Ian/ })).toBeInTheDocument());
   });
 });
+
+describe("layout and navigation", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("groups parents and kids under their own headings", async () => {
+    vi.stubGlobal("localStorage", memoryStorage());
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(MEMBERS_FOR_GROUPS)));
+    render(<DisplayChooserScreen display={{ deviceId: "d", token: "t" }} onUnpair={() => undefined} />);
+    expect(await screen.findByRole("heading", { name: "Parents" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Kids" })).toBeInTheDocument();
+  });
+
+  it("lets a parent go back from the PIN pad to the list", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json(MEMBERS_FOR_GROUPS)));
+    render(<DisplayChooserScreen display={{ deviceId: "d", token: "t" }} onUnpair={() => undefined} />);
+    fireEvent.click(await screen.findByRole("button", { name: /Ian/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Back to the family list" }));
+    expect(await screen.findByRole("heading", { name: "Who is here?" })).toBeInTheDocument();
+  });
+});
+
+const MEMBERS_FOR_GROUPS = [
+  { id: "a", displayName: "Ian", kind: "ADULT", colour: "#2f6fd6" },
+  { id: "b", displayName: "Sam", kind: "CHILD", colour: "#ff8800" },
+];

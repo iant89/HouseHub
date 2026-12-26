@@ -69,6 +69,10 @@ export function DisplayChooserScreen({ display, onUnpair }: { display: StoredDis
         error={error}
         busy={busy}
         onSubmit={(pin) => void tryPin(view.member, pin)}
+        onCancel={() => {
+          setError(null);
+          setView({ kind: "chooser" });
+        }}
       />
     );
   }
@@ -98,23 +102,33 @@ export function DisplayChooserScreen({ display, onUnpair }: { display: StoredDis
       <h1 id="family-title" className="hh-title">Who is here?</h1>
       {error && <p role="alert" className="hh-error">{error}</p>}
       {members === null && !error && <p role="status">Loading the family…</p>}
-      <ul className="hh-tiles">
-        {(members ?? []).map((member) => (
-          <li key={member.id}>
-            <button
-              type="button"
-              className="hh-tile"
-              style={{ borderColor: member.colour }}
-              onClick={() => setView(member.kind === "ADULT" ? { kind: "pin", member } : { kind: "child", member })}
-            >
-              <span className="hh-avatar" style={{ background: member.colour }} aria-hidden="true">
-                {member.displayName.slice(0, 1).toUpperCase()}
-              </span>
-              <span>{member.displayName}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {(["ADULT", "CHILD"] as const).map((kind) => {
+        const group = (members ?? []).filter((m) => m.kind === kind);
+        if (group.length === 0) return null;
+        const heading = kind === "ADULT" ? "Parents" : "Kids";
+        return (
+          <section key={kind} className="hh-group" aria-label={heading}>
+            <h2 className="hh-group-title">{heading}</h2>
+            <ul className="hh-tiles">
+              {group.map((member) => (
+                <li key={member.id}>
+                  <button
+                    type="button"
+                    className="hh-tile"
+                    style={{ borderColor: member.colour }}
+                    onClick={() => setView(kind === "ADULT" ? { kind: "pin", member } : { kind: "child", member })}
+                  >
+                    <span className="hh-avatar" style={{ background: member.colour }} aria-hidden="true">
+                      {member.displayName.slice(0, 1).toUpperCase()}
+                    </span>
+                    <span>{member.displayName}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
     </section>
   );
 }
