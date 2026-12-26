@@ -122,12 +122,19 @@ public class PinService {
     }
 
     /**
-     * Tasks from a display: allowed when no PIN is set, otherwise only with an unexpired unlock (API.md section 3.2).
-     * Checking off a chore never calls this (ADR-017).
+     * Tasks from a display: only with an unexpired parent unlock. With no PIN set there is no unlock, so a display
+     * cannot change tasks at all (owner principle, defaulted by the coordinator 2026-12-26). Checking off a chore
+     * never calls this (ADR-017).
      */
     @Transactional(readOnly = true)
     public boolean mayEditTasks(DeviceService.DevicePrincipal device) {
-        return !isPinSet(device.householdId()) || hasUnlock(device.deviceId());
+        return hasUnlock(device.deviceId());
+    }
+
+    /** Ends the display's parent unlock at once, for a switch to child mode or the display going inactive. */
+    @Transactional
+    public void endUnlock(DeviceService.DevicePrincipal device) {
+        jdbc.update("DELETE FROM pin_unlocks WHERE device_id = ?", device.deviceId());
     }
 
     /**
@@ -138,10 +145,6 @@ public class PinService {
     @Transactional(readOnly = true)
     public boolean mayEditEventsAndMembers(DeviceService.DevicePrincipal device) {
         return hasUnlock(device.deviceId());
-    }
-
-    private boolean isPinSet(UUID householdId) {
-        return !jdbc.queryForList("SELECT 1 FROM display_pin WHERE household_id = ?", householdId).isEmpty();
     }
 
     private boolean hasUnlock(UUID deviceId) {

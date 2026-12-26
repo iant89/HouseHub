@@ -212,7 +212,7 @@ class PinFlowTest {
         String deviceId = JsonPath.read(paired, "$.deviceId");
         String token = JsonPath.read(paired, "$.token");
         DeviceService.DevicePrincipal device = principal(deviceId, household);
-        assertThat(pins.mayEditTasks(device)).isTrue();
+        assertThat(pins.mayEditTasks(device)).isFalse();
         assertThat(pins.mayEditEventsAndMembers(device)).isFalse();
 
         setPin(session, PASSWORD, PIN);
@@ -220,6 +220,30 @@ class PinFlowTest {
         unlock(deviceId, token, PIN).andExpect(status().isOk());
         assertThat(pins.mayEditTasks(device)).isTrue();
         assertThat(pins.mayEditEventsAndMembers(device)).isTrue();
+    }
+
+    @Test
+    void endingTheUnlockClosesTheParentVersionAtOnce() throws Exception {
+        UUID household = seedAdmin("ian", true);
+        Cookie session = signIn("ian");
+        setPin(session, PASSWORD, PIN);
+        String paired = pairDisplay(session);
+        String deviceId = JsonPath.read(paired, "$.deviceId");
+        String token = JsonPath.read(paired, "$.token");
+        unlock(deviceId, token, PIN).andExpect(status().isOk());
+        mvc.perform(withCsrf(delete("/api/v1/devices/" + deviceId + "/pin-unlock")).header("Authorization", "Bearer " + token))
+                .andExpect(status().isNoContent());
+        assertThat(pins.mayEditEventsAndMembers(principal(deviceId, household))).isFalse();
+        assertThat(pins.mayEditTasks(principal(deviceId, household))).isFalse();
+    }
+
+    @Test
+    void noPinSetMeansADisplayCannotChangeTasks() throws Exception {
+        UUID household = seedAdmin("ian", true);
+        Cookie session = signIn("ian");
+        String paired = pairDisplay(session);
+        String deviceId = JsonPath.read(paired, "$.deviceId");
+        assertThat(pins.mayEditTasks(principal(deviceId, household))).isFalse();
     }
 
     @Test

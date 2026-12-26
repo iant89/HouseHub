@@ -112,6 +112,16 @@ public class DevicesController {
     }
 
     /** A display unlocks itself with the household PIN for 10 minutes. {id} must be the calling device. */
+    /** The display ends its parent unlock on a switch to child mode or when it goes inactive. {id} must be the caller. */
+    @DeleteMapping("/{id}/pin-unlock")
+    public ResponseEntity<?> endUnlock(@PathVariable UUID id, HttpServletRequest request) {
+        DeviceService.DevicePrincipal device = bearer(request).orElse(null);
+        if (device == null) return unauthorised();
+        if (!device.deviceId().equals(id)) throw new DeviceNotFoundException();
+        pins.endUnlock(device);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/{id}/pin-unlock")
     public ResponseEntity<?> unlockWithPin(@PathVariable UUID id, @Valid @RequestBody PinUnlockRequest body,
                                            HttpServletRequest request) {

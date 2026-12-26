@@ -477,3 +477,4 @@ No escalations recorded.
 ## Model Policy Exceptions
 
 - **HH-0001:** The Phase 1 architecture draft was written by the Project Lead, reported as Haiku 5.5 (unverified; the thread was also reported as claude-opus-5-6 at start), instead of the Opus 5.6 Project Architect that PROMPT.md section 3 assigns to architecture. No architect was spawned for the draft. HH-0002 reviewed the draft afterwards.
+- **HH-0039** (2026-12-26): Display modes: tasks need a parent unlock (also with no PIN, so refused), and a DELETE endpoint ends the unlock early. Tests added. Model: Haiku 5.5 (routine change). Opus check pending.
