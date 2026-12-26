@@ -34,7 +34,7 @@ Everything in this section is a **Proposal** unless section 2 says otherwise.
 - **Albums.** An album has a name and an ordered list of photos (`album_photos.position`). It may have a caption per photo (MASTER_PROMPT section 6, Captions).
 - **Upload.** A member or admin uploads one or more images from a phone, tablet or computer. Uploads are multipart requests to `POST /files` with the purpose `photo` (API.md 3.5). The server detects the real type from the content, not the file name.
 - **Accepted types.** JPEG, PNG and HEIC. The owner uses iPhones. Browsers may or may not convert HEIC to JPEG before upload, depending on the iOS version and picker setting, so the server accepts HEIC and converts it to JPEG itself (P-8, recommendation adopted as the default). The decoder is chosen at implementation.
-- **Stored copy.** Only a re-encoded copy is stored, as set in P-17. The server applies the EXIF orientation once on upload, so rotated phone photos display upright, and removes all metadata including GPS. Colour profiles are converted to sRGB on load so colours do not shift on the display.
+- **Stored copy.** HouseHub does not keep the original photo file. Only a re-encoded copy is stored, as set in P-17. The server applies the EXIF orientation once on upload, so rotated phone photos display upright, and removes all metadata including GPS. Colour profiles are converted to sRGB on load so colours do not shift on the display.
 - **Remove.** Removing a photo from an album does not delete the file. Deleting a photo is a soft delete (API.md 3.5) and removes it from every album (**Proposal**; P-10 asks about retention).
 - **Reorder.** Members can reorder photos in an album. The order is used only when the screensaver is set to play in order (section 5).
 
@@ -147,10 +147,10 @@ Only P-1 is decided. Every other item is a recommendation, a default, or a coord
 - **P-17. Upload safety. Pick (coordinator, owner to confirm), as settings with these starting values:**
   - Accepted types: JPEG, PNG, HEIC. Checked by content, not file name.
   - Max file size: 25 MB (existing API limit).
-  - Max longest side: 8000 px. Max total pixels: 40 megapixels, to block decompression bombs.
+  - Max input: 12000 px on the longest side and 60 megapixels in total, to accept a 48-megapixel iPhone photo (about 8064 by 6048) and to block decompression bombs. Larger inputs are rejected.
   - Max files per upload request: 50.
   - Household photo storage quota: 20 GB.
-  - Every upload is decoded and re-encoded on the server to JPEG. EXIF orientation is applied once, and all metadata, including GPS, is removed. Only the re-encoded copy is stored. This also removes the need for two linked files for HEIC (P-8).
+  - Every upload is decoded and re-encoded on the server to JPEG. EXIF orientation is applied once, and all metadata, including GPS, is removed. The stored copy is scaled down to a maximum of 3840 px on the longest side (4K), which is larger than the 2560 by 1440 reference display. HouseHub does not keep the original file. This also removes the need for two linked files for HEIC (P-8).
   - The HEIC decoder runs in a separate process, or is isolated another way; the choice is made at implementation.
   - Uploads from a display record the display and the unlocked parent, since `uploaded_by_account_id` is empty for display uploads.
   - If an unlock expires during a batch, the server returns `403 PIN_REQUIRED`, and the browser keeps the selection (UI_ARCHITECTURE.md section 8).
