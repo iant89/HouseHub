@@ -20,6 +20,9 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, UUID> 
     @Query("select a from UserAccount a where a.id = :id")
     Optional<UserAccount> findForUpdateById(@Param("id") UUID id);
 
+    /** The account of a member, if the member has a login. Used to look up a parent's display PIN. */
+    Optional<UserAccount> findByMemberId(UUID memberId);
+
     boolean existsByAdminTrue();
 
 }

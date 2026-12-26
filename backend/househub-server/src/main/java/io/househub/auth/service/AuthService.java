@@ -117,6 +117,12 @@ public class AuthService {
                 .orElse(false);
     }
 
+    /** The account id for a member who has a login, or empty. Used by the display PIN to find a parent's PIN. */
+    @Transactional(readOnly = true)
+    public Optional<UUID> accountIdForMember(UUID memberId) {
+        return accounts.findByMemberId(memberId).map(UserAccount::getId);
+    }
+
     /** Returns the account for an active session and slides its idle expiry, or empty if none is valid. */
     @Transactional
     public Optional<CurrentAccount> currentAccount(String token) {

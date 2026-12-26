@@ -29,7 +29,7 @@ Each table has one owning module (MODULES.md). Other modules read through that m
 |--------|--------|
 | `household` | `households`, `family_members` |
 | `auth` | `user_accounts`, `sessions`, `password_reset_tokens` (later) |
-| `devices` | `devices`, `device_pairing_codes`, `display_pin`, `pin_unlocks` |
+| `devices` | `devices`, `device_pairing_codes`, `parent_pins`, `pin_unlocks` |
 | `core` | `storage_files`, `audit_log`, `idempotency_keys` |
 | `calendar` | `calendars`, `calendar_events`, `calendar_event_participants`, `calendar_revision_counters`, `sync_accounts`, `sync_oauth_states`, `sync_calendar_links`, `sync_event_links`, `sync_abandoned_creates`, `sync_outbox`, `sync_quarantine`, `sync_conflicts` |
 | `tasks` | `task_definitions`, `task_completions`, `reward_items`, `reward_ledger`, `reward_redemptions` |
@@ -146,26 +146,27 @@ CREATE INDEX device_pairing_codes_household_idx ON device_pairing_codes (househo
 CREATE INDEX device_pairing_codes_account_idx ON device_pairing_codes (created_by_account_id);
 CREATE INDEX device_pairing_codes_device_idx ON device_pairing_codes (device_id);
 
-CREATE TABLE display_pin (                          -- at most one row per household
-  household_id    uuid PRIMARY KEY REFERENCES households(id) ON DELETE CASCADE,
+CREATE TABLE parent_pins (                          -- one PIN per parent (adult account)
+  account_id      uuid PRIMARY KEY REFERENCES user_accounts(id) ON DELETE CASCADE,
+  household_id    uuid NOT NULL REFERENCES households(id) ON DELETE CASCADE,
   pin_hash        text NOT NULL,                    -- Argon2id of the 4-digit PIN
-  failed_attempts integer NOT NULL DEFAULT 0,
+  failed_attempts integer NOT NULL DEFAULT 0,       -- this parent's wrong PINs only
   locked_until    timestamptz,
-  set_by_account_id uuid REFERENCES user_accounts(id) ON DELETE SET NULL,
   updated_at      timestamptz NOT NULL DEFAULT now()
 );
-CREATE INDEX display_pin_set_by_idx ON display_pin (set_by_account_id);
+CREATE INDEX parent_pins_household_idx ON parent_pins (household_id);
 
-CREATE TABLE pin_unlocks (                          -- short-lived grant per display
+CREATE TABLE pin_unlocks (                          -- short-lived grant per display, by one parent
   id          uuid PRIMARY KEY DEFAULT uuidv7(),
   device_id   uuid NOT NULL REFERENCES devices(id) ON DELETE CASCADE,
+  account_id  uuid NOT NULL REFERENCES user_accounts(id) ON DELETE CASCADE,
   expires_at  timestamptz NOT NULL,
   created_at  timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX pin_unlocks_device_idx ON pin_unlocks (device_id, expires_at);
 ```
 
-ADR-017: the PIN gates adding and editing events and tasks on a display device. Checking off a chore never needs it. Scope rules are in API.md section 3.2. The unlock length is open (O-7).
+ADR-017 and ADR-026: each parent has their own PIN. A display unlocks with one parent's PIN, and that unlock gates adding and editing events and tasks on the display. Checking off a chore never needs it. Scope rules are in API.md section 3.2. The unlock length is open (O-7).
 
 A pairing code is consumed with one statement (`UPDATE ... SET used_at = now() WHERE code_hash = ? AND used_at IS NULL AND expires_at > now() RETURNING ...`) in the transaction that creates the device row, so it works once. Attempts are rate limited. `devices.token_hash` stays `NOT NULL` because no device row exists while pairing is pending.
 

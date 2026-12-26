@@ -10,6 +10,7 @@ import io.househub.devices.PinService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
@@ -105,13 +106,12 @@ public class DevicesController {
                 .orElseGet(this::unauthorised);
     }
 
-    public record PinUnlockRequest(@NotBlank @Pattern(regexp = "^[0-9]{4}$") String pin) {
+    public record PinUnlockRequest(@NotNull UUID memberId, @NotBlank @Pattern(regexp = "^[0-9]{4}$") String pin) {
     }
 
     public record PinUnlocked(java.time.Instant expiresAt) {
     }
 
-    /** A display unlocks itself with the household PIN for 10 minutes. {id} must be the calling device. */
     /** The display ends its parent unlock on a switch to child mode or when it goes inactive. {id} must be the caller. */
     @DeleteMapping("/{id}/pin-unlock")
     public ResponseEntity<?> endUnlock(@PathVariable UUID id, HttpServletRequest request) {
@@ -122,6 +122,7 @@ public class DevicesController {
         return ResponseEntity.noContent().build();
     }
 
+    /** A display unlocks for 10 minutes with one parent's PIN. The body names the parent (memberId). {id} must be the calling device. */
     @PostMapping("/{id}/pin-unlock")
     public ResponseEntity<?> unlockWithPin(@PathVariable UUID id, @Valid @RequestBody PinUnlockRequest body,
                                            HttpServletRequest request) {
@@ -130,7 +131,7 @@ public class DevicesController {
         DeviceService.DevicePrincipal device = bearer(request).orElse(null);
         if (device == null) return unauthorised();
         if (!device.deviceId().equals(id)) throw new DeviceNotFoundException();
-        PinService.Unlock unlock = pins.unlock(device, body.pin());
+        PinService.Unlock unlock = pins.unlock(device, body.memberId(), body.pin());
         return ResponseEntity.ok().header(HttpHeaders.CACHE_CONTROL, "no-store").body(new PinUnlocked(unlock.expiresAt()));
     }
 
