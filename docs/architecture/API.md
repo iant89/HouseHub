@@ -213,7 +213,7 @@ A child picks their profile by tapping their name and picture on the display. Th
 | Backups and audit log | yes | yes | no | no | no |
 | Pair, revoke or configure devices | no | yes | no | no | no |
 | Network settings | no | yes | no | no | no |
-| Upload files and photos | yes | yes | upload only | yes | no |
+| Upload files and photos (photo uploads from a display need a parent PIN unlock, ADR-017) | yes | yes | no | yes, by a parent | no |
 | WebSocket `sync` topic | yes | yes | no | no | no |
 
 Notes:

@@ -1,6 +1,6 @@
 # Photos and Screensaver
 
-*Status: draft, awaiting owner answers (questions P-1 to P-14). Nothing here is built.*
+*Status: draft. P-1 answered by the owner (2026-12-26). Other questions open with recommendations. Nothing here is built.*
 
 This document designs two linked features: family photo albums that anyone allowed to manage photos can fill, and an idle screensaver on the wall display that shows one album in random order with motion effects. It is written from the owner's request (2026-12-26) and the existing documents. Where the owner has not decided, the text marks a **Proposal** and lists the question in section 8.
 
@@ -20,7 +20,7 @@ Sign-in, the display PIN and the wall display are designed in other documents (A
 | Parent PIN covers adding and editing; chores need no PIN | ADR-017 | Uploading or editing photos on a display counts as a change and needs a parent unlock. |
 | Only admins change network settings and provision devices; members do everything else | O-1 | Members manage albums and photos. The admin role adds nothing here. |
 | Touching an inactive display opens the profile list; a child taps their own name and picture | UI_ARCHITECTURE.md section 8, O-33 | Touching the screensaver leaves it and opens the profile list. |
-| An adult session on a display keeps adult rights for 10 minutes | O-34 | Uploading from a display is possible during that window only if P-1 allows it. |
+| An adult session on a display keeps adult rights for 10 minutes | O-34 | Uploading from a display during that window is allowed only with a parent PIN unlock (P-1 decided). |
 | Photo files live in `core` storage on the server; the photo upload limit is 25 MB | MODULES.md, API.md 3.5 | Photos stay on the home server. No upload to a third-party service. |
 | Albums and album photos are stored in `albums` and `album_photos`; bytes in `storage_files` | DATABASE.md section 3 (media) | No new tables are needed for version 1. |
 | Screensaver and display options are stored in `devices.config` (jsonb) | DATABASE.md 3.3 | Per-display screensaver settings go here. |
@@ -33,7 +33,7 @@ Everything in this section is a **Proposal** unless section 2 says otherwise.
 
 - **Albums.** An album has a name and an ordered list of photos (`album_photos.position`). It may have a caption per photo (MASTER_PROMPT section 6, Captions).
 - **Upload.** A member or admin uploads one or more images from a phone, tablet or computer. Uploads are multipart requests to `POST /files` with the purpose `photo` (API.md 3.5). The server detects the real type from the content, not the file name.
-- **Accepted types.** JPEG and PNG (**Proposal**; P-8 asks about HEIC from iPhones).
+- **Accepted types.** JPEG, PNG and HEIC. The owner uses iPhones. Browsers may or may not convert HEIC to JPEG before upload, depending on the iOS version and picker setting, so the server accepts HEIC and converts it to JPEG itself (P-8, recommendation adopted as the default). The decoder is chosen at implementation.
 - **Stored copy.** The original is kept. The server applies the EXIF orientation once on upload, so rotated phone photos display upright. Colour profiles are converted to sRGB on load so colours do not shift on the display.
 - **Remove.** Removing a photo from an album does not delete the file. Deleting a photo is a soft delete (API.md 3.5) and removes it from every album (**Proposal**; P-10 asks about retention).
 - **Reorder.** Members can reorder photos in an album. The order is used only when the screensaver is set to play in order (section 5).
@@ -46,10 +46,10 @@ Based on the permission matrix in API.md section 6, with the rows for photos:
 |--------|------------------------------|--------------------|-----------------------|-------|
 | View albums and photos | yes | yes | yes | yes |
 | Create, rename or delete an album | yes | no | yes, by a parent | no |
-| Upload, remove or reorder photos | yes | see P-1 | yes, by a parent | no |
+| Upload, remove or reorder photos | yes | no | yes, by a parent | no |
 | Change screensaver settings for a display | yes | no | yes, by a parent | no |
 
-**Conflict to fix.** The current matrix in API.md says a display with no unlock may "upload only". That does not match ADR-017, which says the PIN covers every change except chores. **Proposal:** a display with no unlock cannot upload. This must be decided (P-1) and API.md corrected before implementation. This document does not change API.md.
+**Decided (owner, 2026-12-26):** the PIN keeps kids out of anything that can make modifications. A display with no unlock cannot upload. A parent's PIN unlock allows it. API.md section 6 is corrected in this PR to match.
 
 ## 5. Screensaver
 
@@ -128,23 +128,23 @@ The feature stack in progress (sign-in and the wall display) must be merged befo
 
 Each question has a recommendation. Nothing here is decided until the owner answers.
 
-- **P-1. Who uploads photos from a display?** Recommendation: members and admins upload from their own devices. From a wall display, uploads need an unlocked PIN, as for other changes. A display with no unlock cannot upload.
+- **P-1. Who uploads photos from a display? DECIDED 2026-12-26 (owner):** a PIN keeps kids out of anything that makes modifications. Uploads from a display need a parent's PIN unlock. A display with no unlock cannot upload.
 - **P-2. Can children view albums?** Recommendation: yes, view only. Children cannot create, upload or remove photos.
-- **P-3. Which album does a screensaver use?** Recommendation: one album per display. Later: all photos, or several albums.
+- **P-3. Which album does a screensaver use?** Default (coordinator, for owner to change): one album per display. Later: all photos, or several albums.
 - **P-4. Order and effect choice.** Recommendation: shuffle with no repeat until all photos are shown, and random effects from a set the adult chooses. Is true random order wanted instead?
 - **P-5. Time per photo.** Recommendation: 10 seconds by default, set per display, between 5 and 60 seconds.
 - **P-6. When the screensaver starts.** Recommendation: after 5 minutes with no touch, set per display. This ties to the timing questions in O-7.
-- **P-7. Effects for version 1.** Recommendation: crossfade, slide and zoom (section 5.3). Which others, if any, should be named now?
-- **P-8. Photo formats.** Recommendation: JPEG and PNG in version 1. Is HEIC from iPhones needed now? HEIC needs conversion on upload.
+- **P-7. Effects for version 1.** Default (coordinator, for owner to change): crossfade, slide and zoom (section 5.3).
+- **P-8. Photo formats.** Decided by default (coordinator, owner uses iPhones): JPEG, PNG and HEIC accepted; the server converts HEIC to JPEG on upload rather than relying on the browser.
 - **P-9. Captions on the screensaver.** Recommendation: off by default, on per album.
 - **P-10. Deleting photos.** Recommendation: deleting removes the photo from all albums (soft delete). How long are deleted files kept before they are removed from disk?
-- **P-11. Offline display.** Recommendation: the display caches its screensaver album and plays it when the server is down. Is this needed in version 1?
+- **P-11. Offline display.** Recommendation (going with it, owner may change): the display caches the photos of its screensaver album as it shows them and plays that cached set, read-only, when the server is unreachable. Nothing new can be uploaded while offline.
 - **P-12. Photo shape.** Recommendation: crop to fill the display. Or should a photo that does not fit be shown whole, with bars?
 - **P-13. Timing of albums.** Recommendation: keep albums in Phase 5 and the screensaver in Phase 6, as the roadmap already has them. Does Ian want albums earlier?
 - **P-14. Reduced motion.** Recommendation: when the browser asks for reduced motion, use crossfade only. Is that acceptable?
 
-## 9. What this PR does not change
+## 9. What this PR changes
 
-- `API.md` and `DATABASE.md` are unchanged. Once the owner answers, the matrix row in API.md section 6 needs correcting (section 4 above). The endpoints and tables above need no new schema for version 1.
+- `API.md` section 6: the upload row for a display with no unlock is now "no", matching section 4. `DATABASE.md` is unchanged. The endpoints and tables above need no new schema for version 1.
 - No code is written. Implementation follows the Phase 5 and Phase 6 threads.
-- Model assignment and review: this is routine documentation (Haiku 5.5). It sets out authorisation rules, so the Opus review in CODE_REVIEW_POLICY.md applies to the API and PIN changes when they are made, not to this document.
+- Model assignment and review: drafted as routine documentation (Haiku 5.5). It sets out authorisation rules, so an Opus review applies under CODE_REVIEW_POLICY.md. See the review record in MODEL_USAGE.md.
