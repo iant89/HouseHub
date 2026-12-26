@@ -1,0 +1,150 @@
+# Photos and Screensaver
+
+*Status: draft, awaiting owner answers (questions P-1 to P-14). Nothing here is built.*
+
+This document designs two linked features: family photo albums that anyone allowed to manage photos can fill, and an idle screensaver on the wall display that shows one album in random order with motion effects. It is written from the owner's request (2026-12-26) and the existing documents. Where the owner has not decided, the text marks a **Proposal** and lists the question in section 8.
+
+## 1. Owner request
+
+Ian asked for:
+- the ability to upload photos into an album;
+- a screensaver that goes randomly through that album;
+- photo effects such as zooming in on a photo, and sliding.
+
+Sign-in, the display PIN and the wall display are designed in other documents (ADR-008, ADR-017, UI_ARCHITECTURE.md section 8). This feature depends on them and does not change them.
+
+## 2. What is already decided
+
+| Topic | Source | Effect on this feature |
+|-------|--------|------------------------|
+| Parent PIN covers adding and editing; chores need no PIN | ADR-017 | Uploading or editing photos on a display counts as a change and needs a parent unlock. |
+| Only admins change network settings and provision devices; members do everything else | O-1 | Members manage albums and photos. The admin role adds nothing here. |
+| Touching an inactive display opens the profile list; a child taps their own name and picture | UI_ARCHITECTURE.md section 8, O-33 | Touching the screensaver leaves it and opens the profile list. |
+| An adult session on a display keeps adult rights for 10 minutes | O-34 | Uploading from a display is possible during that window only if P-1 allows it. |
+| Photo files live in `core` storage on the server; the photo upload limit is 25 MB | MODULES.md, API.md 3.5 | Photos stay on the home server. No upload to a third-party service. |
+| Albums and album photos are stored in `albums` and `album_photos`; bytes in `storage_files` | DATABASE.md section 3 (media) | No new tables are needed for version 1. |
+| Screensaver and display options are stored in `devices.config` (jsonb) | DATABASE.md 3.3 | Per-display screensaver settings go here. |
+| Photos and screensaver are listed in Phase 5 (photos) and Phase 6 (screensaver) | ROADMAP.md | See section 7. |
+| Offline displays are read-only | ADR-013 (calendar only) | Offline photo playback is open (P-11). |
+
+## 3. Albums and uploads
+
+Everything in this section is a **Proposal** unless section 2 says otherwise.
+
+- **Albums.** An album has a name and an ordered list of photos (`album_photos.position`). It may have a caption per photo (MASTER_PROMPT section 6, Captions).
+- **Upload.** A member or admin uploads one or more images from a phone, tablet or computer. Uploads are multipart requests to `POST /files` with the purpose `photo` (API.md 3.5). The server detects the real type from the content, not the file name.
+- **Accepted types.** JPEG and PNG (**Proposal**; P-8 asks about HEIC from iPhones).
+- **Stored copy.** The original is kept. The server applies the EXIF orientation once on upload, so rotated phone photos display upright. Colour profiles are converted to sRGB on load so colours do not shift on the display.
+- **Remove.** Removing a photo from an album does not delete the file. Deleting a photo is a soft delete (API.md 3.5) and removes it from every album (**Proposal**; P-10 asks about retention).
+- **Reorder.** Members can reorder photos in an album. The order is used only when the screensaver is set to play in order (section 5).
+
+## 4. Who can do what
+
+Based on the permission matrix in API.md section 6, with the rows for photos:
+
+| Action | Member or admin (own device) | Display, no unlock | Display, PIN unlocked | Child |
+|--------|------------------------------|--------------------|-----------------------|-------|
+| View albums and photos | yes | yes | yes | yes |
+| Create, rename or delete an album | yes | no | yes, by a parent | no |
+| Upload, remove or reorder photos | yes | see P-1 | yes, by a parent | no |
+| Change screensaver settings for a display | yes | no | yes, by a parent | no |
+
+**Conflict to fix.** The current matrix in API.md says a display with no unlock may "upload only". That does not match ADR-017, which says the PIN covers every change except chores. **Proposal:** a display with no unlock cannot upload. This must be decided (P-1) and API.md corrected before implementation. This document does not change API.md.
+
+## 5. Screensaver
+
+Everything in this section is a **Proposal** unless section 2 says otherwise.
+
+### 5.1 When it starts
+- It starts after a display has had no touch for a set time (**Proposal:** 5 minutes; P-6).
+- It is shown only on displays with a screensaver album set. A display without one stays on its normal screen.
+
+### 5.2 What it shows
+- One album per display (**Proposal**; P-3).
+- Photos come in random order. **Proposal:** shuffle, and do not repeat a photo until every photo in the album has been shown once. Plain random order is an option (P-4).
+- Each photo shows for a set time (**Proposal:** 10 seconds, configurable per display; P-5).
+- Captions are off by default (P-9).
+
+### 5.3 Effects
+The owner named zooming and sliding and said "etc." **Proposal** for version 1:
+
+| Effect | Behaviour |
+|--------|-----------|
+| Crossfade | The next photo fades in over the current one. |
+| Slide | The next photo slides in from left, right, top or bottom. |
+| Zoom (Ken Burns) | The photo slowly zooms in or out and drifts across the frame over the whole display time. |
+
+- Each photo gets one effect. The effect is chosen at random from the set enabled for that display (**Proposal**), or a single effect can be fixed (P-4).
+- Effects use CSS transforms and opacity, so they run on the display's GPU and do not reflow the page.
+- Effects must respect the reduced-motion setting of the browser. With reduced motion on, the screensaver uses crossfade only (**Proposal**, WCAG 2.3.3).
+
+### 5.4 Layout
+- A photo fills the display. A photo whose shape does not match the display is cropped to fill it (**Proposal**; P-12 asks about letterboxing instead).
+- Portrait and landscape displays are both supported (UI_ARCHITECTURE.md section 6).
+
+### 5.5 Leaving the screensaver
+- Any touch on the screensaver stops it and opens the profile list (section 2).
+- The screensaver does not change chores, calendar or any other data.
+
+## 6. Settings and storage
+
+### 6.1 Per-display settings (`devices.config`)
+Proposed keys, stored with the display and changed by an adult:
+
+```json
+{
+  "screensaver": {
+    "enabled": true,
+    "albumId": "<uuid>",
+    "idleMinutes": 5,
+    "secondsPerPhoto": 10,
+    "order": "shuffle",
+    "effects": ["crossfade", "slide", "zoom"],
+    "captions": false
+  }
+}
+```
+
+The keys are a proposal. The schema does not change; only the contents of the existing jsonb column do. The owner's answers may change the keys.
+
+### 6.2 Storage on the server
+- Photo bytes are stored under `storage/photos/` (ARCHITECTURE.md section 3), not committed to the repository.
+- Whether photos are in the backup set is decided with the backup design (Phase 7).
+- No face recognition, tagging or external upload is planned.
+
+### 6.3 Display caching
+A display should keep playing photos when the server is unreachable. **Proposal:** the display caches the photos of its screensaver album as it shows them, and plays the cached set offline in read-only mode. Whether this is needed is open (P-11).
+
+## 7. Where it fits in the roadmap
+
+No change to the phase order is proposed in this document:
+
+- **Phase 5 (advanced features):** albums, uploads and photo storage. These need only sign-in and file storage.
+- **Phase 6 (display experience):** the screensaver, the per-display settings and the effects. These need the wall display, the profile list and the PIN unlock.
+
+The feature stack in progress (sign-in and the wall display) must be merged before Phase 6 work starts. Ian may want albums earlier; that is his decision (P-13).
+
+## 8. Questions for the owner
+
+Each question has a recommendation. Nothing here is decided until the owner answers.
+
+- **P-1. Who uploads photos from a display?** Recommendation: members and admins upload from their own devices. From a wall display, uploads need an unlocked PIN, as for other changes. A display with no unlock cannot upload.
+- **P-2. Can children view albums?** Recommendation: yes, view only. Children cannot create, upload or remove photos.
+- **P-3. Which album does a screensaver use?** Recommendation: one album per display. Later: all photos, or several albums.
+- **P-4. Order and effect choice.** Recommendation: shuffle with no repeat until all photos are shown, and random effects from a set the adult chooses. Is true random order wanted instead?
+- **P-5. Time per photo.** Recommendation: 10 seconds by default, set per display, between 5 and 60 seconds.
+- **P-6. When the screensaver starts.** Recommendation: after 5 minutes with no touch, set per display. This ties to the timing questions in O-7.
+- **P-7. Effects for version 1.** Recommendation: crossfade, slide and zoom (section 5.3). Which others, if any, should be named now?
+- **P-8. Photo formats.** Recommendation: JPEG and PNG in version 1. Is HEIC from iPhones needed now? HEIC needs conversion on upload.
+- **P-9. Captions on the screensaver.** Recommendation: off by default, on per album.
+- **P-10. Deleting photos.** Recommendation: deleting removes the photo from all albums (soft delete). How long are deleted files kept before they are removed from disk?
+- **P-11. Offline display.** Recommendation: the display caches its screensaver album and plays it when the server is down. Is this needed in version 1?
+- **P-12. Photo shape.** Recommendation: crop to fill the display. Or should a photo that does not fit be shown whole, with bars?
+- **P-13. Timing of albums.** Recommendation: keep albums in Phase 5 and the screensaver in Phase 6, as the roadmap already has them. Does Ian want albums earlier?
+- **P-14. Reduced motion.** Recommendation: when the browser asks for reduced motion, use crossfade only. Is that acceptable?
+
+## 9. What this PR does not change
+
+- `API.md` and `DATABASE.md` are unchanged. Once the owner answers, the matrix row in API.md section 6 needs correcting (section 4 above). The endpoints and tables above need no new schema for version 1.
+- No code is written. Implementation follows the Phase 5 and Phase 6 threads.
+- Model assignment and review: this is routine documentation (Haiku 5.5). It sets out authorisation rules, so the Opus review in CODE_REVIEW_POLICY.md applies to the API and PIN changes when they are made, not to this document.

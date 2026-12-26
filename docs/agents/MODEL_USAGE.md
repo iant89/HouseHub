@@ -16,7 +16,7 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 
 | Model | Assignments | Escalations | Reviews |
 |-------|-------------|-------------|---------|
-| Haiku 5.5 | 5 (HH-0001, HH-0004 in part, HH-0005, HH-0021) | 0 | 0 |
+| Haiku 5.5 | 6 (HH-0001, HH-0004 in part, HH-0005, HH-0021, HH-0027) | 0 | 0 |
 | Sonnet 5.6 | 7 (HH-0007, HH-0009, HH-0011, HH-0013, HH-0015, HH-0016, HH-0018) | 0 | 0 |
 | Opus 5.6 | 11 (HH-0002, HH-0003, HH-0006, HH-0008, HH-0010, HH-0012, HH-0014, HH-0017, HH-0019, HH-0020) | 0 | 10 (9 complete, 1 pending HH-0019 result recorded) |
 
@@ -410,6 +410,21 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Escalation Reason: None
 - Outcome: APPROVED WITH RECOMMENDATIONS. All seven items fixed; no new critical or major findings.
 - Review Status: Closed. Minor items listed in ADR-021 and the PR.
+
+### Assignment: HH-0027
+- Date: 2026-12-26
+- Thread: Design photo album screensaver
+- Agent Role: Project Lead (main session), documentation
+- Model: Haiku 5.5 (main session; no subagent)
+- Task: Design draft for photo albums, uploads and the wall display screensaver, with open questions for the owner
+- Reason: Routine documentation under the model policy. The authorisation questions are left for the owner and for the Opus review when code is written
+- Files/Modules: `features/PHOTOS_AND_SCREENSAVER.md` (new), `architecture/DECISIONS.md`, `docs/README.md`, `development/CHANGELOG.md`, `development/PROJECT_STATUS.md`
+- Status: COMPLETED (documentation only; pull request pending owner review)
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Draft written. API.md and DATABASE.md not changed; a conflict in the API.md upload row is noted for owner decision (P-1).
+- Review Status: Not reviewed. Opus review required before any authorisation or PIN code.
 
 ## Escalation History
 

@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Added
+- Photos and screensaver design draft (`features/PHOTOS_AND_SCREENSAVER.md`): albums, uploads, screensaver order and effects, and open questions P-1 to P-14. No code.
 - Phase 2 backend bootstrap: Spring Boot 4.2.1 on Java 21 in `backend/househub-server`, Flyway baseline (`database/migrations/V1__baseline.sql`), `GET /api/v1/health`, configuration, and tests including an ArchUnit module-boundary check (ADR-020).
 - Phase 2 frontend bootstrap: `applications/househub-web` (React, TypeScript strict, Vite, Vitest), a health status page, and initial UI tokens (`src/styles/tokens.css`).
 - CI workflow `.github/workflows/backend.yml`: backend build and tests against a PostgreSQL 19.0 service, and a check that the server reports version 19.

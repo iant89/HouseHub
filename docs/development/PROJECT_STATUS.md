@@ -1,6 +1,6 @@
 # HouseHub Project Status
 
-*Last updated: 2026-12-25.*
+*Last updated: 2026-12-26.*
 
 Status values: NOT STARTED, PLANNED, IN PROGRESS, IMPLEMENTED, TESTING, COMPLETE, BLOCKED.
 
@@ -25,6 +25,7 @@ Phase 2, Foundation: **IN PROGRESS**. Owner approved Phase 2 start on 2026-12-25
 | Backend bootstrap | IMPLEMENTED | Phase 2. Spring Boot 4.2.1, Flyway baseline, health endpoint, ArchUnit check (ADR-020). Merged (PR #3). PostgreSQL 19 check runs in CI (`.github/workflows/backend.yml`); first CI run pending |
 | Frontend bootstrap | TESTING | Phase 2. `applications/househub-web`: React, TypeScript strict, Vite, Vitest; health status page; initial UI tokens. Stacked on PR #3 |
 | Household, calendar, tasks, rewards, planning, media, import | NOT STARTED | Phases 4 and 5 |
+| Photos and screensaver | PLANNED | Design draft in `features/PHOTOS_AND_SCREENSAVER.md`. Waiting on owner answers P-1 to P-14. Albums in Phase 5, screensaver in Phase 6 |
 | Deployment (Docker, Nginx) | NOT STARTED | Docker only (ADR-011) |
 
 | Sign-in foundation | IMPLEMENTED | Phase 2. Accounts, sessions, login, logout, me, lockout (ADR-021). Opus review done (approved with recommendations). CSRF and IP rate limiting not yet built |

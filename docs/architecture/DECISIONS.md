@@ -215,3 +215,6 @@ These need the owner's decision before the related design is written. Nothing he
 - **Coordinator defaults (2026-12-25, owner to confirm):** an inactive adult (`family_members.active = false`) cannot sign in; a session ends at most 90 days after sign-in even while in use (`househub.auth.session-max-days`); the lockout trade-off is accepted on the home network for now.
 - **Ownership:** `AuthService` owns sign-in. Other modules call it through the public package. Children have no account (ADR-008).
 
+
+### Photos and screensaver (2026-12-26, draft)
+Open questions P-1 to P-14 are in [features/PHOTOS_AND_SCREENSAVER.md](../features/PHOTOS_AND_SCREENSAVER.md), section 8. The main ones are who may upload from a wall display (P-1, which also corrects the "upload only" row in API.md section 6), the album and effect set for version 1 (P-3, P-7), and whether offline photo playback is needed (P-11). Nothing is decided yet.
