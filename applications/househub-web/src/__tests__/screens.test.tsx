@@ -73,7 +73,6 @@ describe("display chooser", () => {
   });
   afterEach(() => {
     vi.unstubAllGlobals();
-    localStorage.clear();
   });
 
   it("lists parents and children, and a child opens the child version without a PIN", async () => {
@@ -103,7 +102,6 @@ describe("App", () => {
   });
   afterEach(() => {
     vi.unstubAllGlobals();
-    localStorage.clear();
   });
 
   it("shows the admin sign-in form when no display is paired", () => {
