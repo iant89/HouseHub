@@ -1,6 +1,6 @@
 # Photos and Screensaver
 
-*Status: draft. P-1 answered by the owner (2026-12-26). Other questions open with recommendations. Nothing here is built.*
+*Status: draft. P-1 decided by the owner (2026-12-26). Other questions are open; defaults are marked as such. Opus review found further open items (P-15 to P-18). Nothing here is built.*
 
 This document designs two linked features: family photo albums that anyone allowed to manage photos can fill, and an idle screensaver on the wall display that shows one album in random order with motion effects. It is written from the owner's request (2026-12-26) and the existing documents. Where the owner has not decided, the text marks a **Proposal** and lists the question in section 8.
 
@@ -17,10 +17,10 @@ Sign-in, the display PIN and the wall display are designed in other documents (A
 
 | Topic | Source | Effect on this feature |
 |-------|--------|------------------------|
-| Parent PIN covers adding and editing; chores need no PIN | ADR-017 | Uploading or editing photos on a display counts as a change and needs a parent unlock. |
-| Only admins change network settings and provision devices; members do everything else | O-1 | Members manage albums and photos. The admin role adds nothing here. |
+| The PIN keeps kids out of anything that can make modifications; chores need no PIN (owner, 2026-12-25 20:26 ET; ADR-017 for events and tasks) | DECISIONS.md, owner rule | Uploading or editing photos on a display counts as a change and needs a parent unlock. |
+| Only admins change network settings and provision devices; members do everything else | O-1 | Members manage albums and photos. Who may change screensaver settings is open (P-15).
 | Touching an inactive display opens the profile list; a child taps their own name and picture | UI_ARCHITECTURE.md section 8, O-33 | Touching the screensaver leaves it and opens the profile list. |
-| An adult session on a display keeps adult rights for 10 minutes | O-34 | Uploading from a display during that window is allowed only with a parent PIN unlock (P-1 decided). |
+| An adult session on a display keeps adult rights for 10 minutes | O-34 | Whether an adult session needs the PIN for uploads in that window is open (P-16). |
 | Photo files live in `core` storage on the server; the photo upload limit is 25 MB | MODULES.md, API.md 3.5 | Photos stay on the home server. No upload to a third-party service. |
 | Albums and album photos are stored in `albums` and `album_photos`; bytes in `storage_files` | DATABASE.md section 3 (media) | No new tables are needed for version 1. |
 | Screensaver and display options are stored in `devices.config` (jsonb) | DATABASE.md 3.3 | Per-display screensaver settings go here. |
@@ -47,7 +47,7 @@ Based on the permission matrix in API.md section 6, with the rows for photos:
 | View albums and photos | yes | yes | yes | yes |
 | Create, rename or delete an album | yes | no | yes, by a parent | no |
 | Upload, remove or reorder photos | yes | no | yes, by a parent | no |
-| Change screensaver settings for a display | yes | no | yes, by a parent | no |
+| Change screensaver settings for a display | yes (open, P-15) | no | yes, by a parent (open, P-15) | no |
 
 **Decided (owner, 2026-12-26):** the PIN keeps kids out of anything that can make modifications. A display with no unlock cannot upload. A parent's PIN unlock allows it. API.md section 6 is corrected in this PR to match.
 
@@ -122,29 +122,33 @@ No change to the phase order is proposed in this document:
 - **Phase 5 (advanced features):** albums, uploads and photo storage. These need only sign-in and file storage.
 - **Phase 6 (display experience):** the screensaver, the per-display settings and the effects. These need the wall display, the profile list and the PIN unlock.
 
-The feature stack in progress (sign-in and the wall display) must be merged before Phase 6 work starts. Ian may want albums earlier; that is his decision (P-13).
+ROADMAP.md currently lists the screensaver in both Phase 5 and Phase 6; Phase 6 is the intended place. The feature stack in progress (sign-in and the wall display) must be merged before Phase 6 work starts. Ian may want albums earlier; that is his decision (P-13).
 
 ## 8. Questions for the owner
 
-Each question has a recommendation. Nothing here is decided until the owner answers.
+Each question has a recommendation or a default. Only P-1 is decided. Defaults are the coordinator's and are for the owner to confirm.
 
 - **P-1. Who uploads photos from a display? DECIDED 2026-12-26 (owner):** a PIN keeps kids out of anything that makes modifications. Uploads from a display need a parent's PIN unlock. A display with no unlock cannot upload.
-- **P-2. Can children view albums?** Recommendation: yes, view only. Children cannot create, upload or remove photos.
-- **P-3. Which album does a screensaver use?** Default (coordinator, for owner to change): one album per display. Later: all photos, or several albums.
+- **P-2. Can children view albums?** Already the case in API.md section 6 (view: yes). Owner to confirm. Children cannot create, upload or remove photos.
+- **P-3. Which album does a screensaver use? Default (coordinator, owner to confirm):** one album per display. Later: all photos, or several albums.
 - **P-4. Order and effect choice.** Recommendation: shuffle with no repeat until all photos are shown, and random effects from a set the adult chooses. Is true random order wanted instead?
 - **P-5. Time per photo.** Recommendation: 10 seconds by default, set per display, between 5 and 60 seconds.
 - **P-6. When the screensaver starts.** Recommendation: after 5 minutes with no touch, set per display. This ties to the timing questions in O-7.
-- **P-7. Effects for version 1.** Default (coordinator, for owner to change): crossfade, slide and zoom (section 5.3).
-- **P-8. Photo formats.** Decided by default (coordinator, owner uses iPhones): JPEG, PNG and HEIC accepted; the server converts HEIC to JPEG on upload rather than relying on the browser.
+- **P-7. Effects for version 1. Default (coordinator, owner to confirm):** crossfade, slide and zoom (section 5.3).
+- **P-8. Photo formats. Default (coordinator, owner to confirm):** JPEG, PNG and HEIC accepted; the server converts HEIC to JPEG on upload rather than relying on the browser. Reason: the owner uses iPhones, and iOS browsers do not reliably convert HEIC before upload. The two stored copies (original and converted) need a link between files that the current schema lacks (schema impact open).
 - **P-9. Captions on the screensaver.** Recommendation: off by default, on per album.
 - **P-10. Deleting photos.** Recommendation: deleting removes the photo from all albums (soft delete). How long are deleted files kept before they are removed from disk?
-- **P-11. Offline display.** Recommendation (going with it, owner may change): the display caches the photos of its screensaver album as it shows them and plays that cached set, read-only, when the server is unreachable. Nothing new can be uploaded while offline.
+- **P-11. Offline display. Default (coordinator, owner to confirm):** the display caches the photos of its screensaver album and plays them, read-only, when the server is unreachable. Nothing new can be uploaded while offline. Open technical issue: a service worker needs a secure context, and the home network is HTTP only (O-44), so the cache must be designed another way.
 - **P-12. Photo shape.** Recommendation: crop to fill the display. Or should a photo that does not fit be shown whole, with bars?
 - **P-13. Timing of albums.** Recommendation: keep albums in Phase 5 and the screensaver in Phase 6, as the roadmap already has them. Does Ian want albums earlier?
 - **P-14. Reduced motion.** Recommendation: when the browser asks for reduced motion, use crossfade only. Is that acceptable?
+- **P-15. Who changes screensaver settings?** Recommendation: adults on their own device, and a parent with a PIN unlock on a display. Not a child. API.md is admin-only for device configuration and says "adult" for `PATCH /devices/{id}`; that inconsistency is also open.
+- **P-16. Adult sessions on displays and the PIN.** Does an adult signed in on a display (O-34, 10 minutes) need a PIN unlock to upload or change albums? Recommendation: yes, because the owner's rule is about modifications, not sign-in. API.md says adult accounts are not asked for the PIN, so this needs an owner answer.
+- **P-17. Upload safety.** Still to specify: pixel and file-size limits against decompression bombs; isolating the HEIC decoder; stripping GPS metadata from copies that displays can download; batch and storage quotas; recording who uploaded when a display does it (`uploaded_by_account_id` is empty for display uploads); behaviour when an unlock expires during a batch (return `403 PIN_REQUIRED` and keep the selection, UI_ARCHITECTURE.md section 8); behaviour when no PIN is set (the PIN is optional).
+- **P-18. Screensaver schedules.** MASTER_PROMPT lists display schedules. Recommendation: not in version 1; idle trigger only. Owner to confirm.
 
 ## 9. What this PR changes
 
-- `API.md` section 6: the upload row for a display with no unlock is now "no", matching section 4. `DATABASE.md` is unchanged. The endpoints and tables above need no new schema for version 1.
+- `API.md` section 6: the upload row for a display with no unlock is now "no", and an unlocked display is "yes, by a parent", matching section 4. Other API.md rows that mention files and photos (sections 3.2, 3.5 and the PIN gating text) are not yet aligned; this is open for the next change. `DATABASE.md` is unchanged. Version 1 needs no new table, but the HEIC stored-copy link (P-8) and the upload safety items (P-17) may need schema changes.
 - No code is written. Implementation follows the Phase 5 and Phase 6 threads.
-- Model assignment and review: drafted as routine documentation (Haiku 5.5). It sets out authorisation rules, so an Opus review applies under CODE_REVIEW_POLICY.md. See the review record in MODEL_USAGE.md.
+- Model assignment and review: drafted as routine documentation (Haiku 5.5). It sets out authorisation rules, so an Opus review applies under CODE_REVIEW_POLICY.md. The first Opus review returned CHANGES REQUIRED; see MODEL_USAGE.md (HH-0028). This PR is not ready to merge until P-15 to P-18 are answered or marked open and the review is rechecked.

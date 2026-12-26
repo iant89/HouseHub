@@ -217,4 +217,6 @@ These need the owner's decision before the related design is written. Nothing he
 
 
 ### Photos and screensaver (2026-12-26, draft)
-Open questions P-1 to P-14 are in [features/PHOTOS_AND_SCREENSAVER.md](../features/PHOTOS_AND_SCREENSAVER.md), section 8. The main ones are who may upload from a wall display (P-1, which also corrects the "upload only" row in API.md section 6), the album and effect set for version 1 (P-3, P-7), and whether offline photo playback is needed (P-11). Nothing is decided yet.
+**Owner rule for the wall display PIN (2026-12-25 20:26 ET, owner's words):** "a pin should only be used to prevent the kids from getting into anything that can make modifications." This extends ADR-017 beyond events and tasks. **Decided 2026-12-26 (owner):** a display with no PIN unlock cannot upload photos, and uploads from a display need a parent's PIN unlock.
+
+Open questions P-1 to P-18 are in [features/PHOTOS_AND_SCREENSAVER.md](../features/PHOTOS_AND_SCREENSAVER.md), section 8. P-1 is decided as above. Others, including who changes screensaver settings (P-15), whether an adult session needs the PIN (P-16) and upload safety (P-17), are open.
