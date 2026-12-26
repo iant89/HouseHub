@@ -216,3 +216,8 @@ These need the owner's decision before the related design is written. Nothing he
 - **Coordinator defaults (2026-12-25, owner to confirm):** an inactive adult (`family_members.active = false`) cannot sign in; a session ends at most 90 days after sign-in even while in use (`househub.auth.session-max-days`); the lockout trade-off is accepted on the home network for now.
 - **Ownership:** `AuthService` owns sign-in. Other modules call it through the public package. Children have no account (ADR-008).
 
+
+### Photos and screensaver (2026-12-26, draft)
+**Owner rule for the wall display PIN (2026-12-25 20:26 ET, owner's words):** "a pin should only be used to prevent the kids from getting into anything that can make modifications." This extends ADR-017 beyond events and tasks. **Decided 2026-12-26 (owner):** a display with no PIN unlock cannot upload photos, and uploads from a display need a parent's PIN unlock.
+
+Open questions P-1 to P-18 are in [features/PHOTOS_AND_SCREENSAVER.md](../features/PHOTOS_AND_SCREENSAVER.md), section 8. P-1 is decided as above. P-15 to P-18 are coordinator picks (screensaver settings, parents on displays, upload safety, no schedules) for the owner to confirm. The per-parent PIN that P-16 relies on is an owner decision (2026-12-26, per the owner's message on the parent PIN thread) that the PIN schema does not yet reflect; the schema change belongs to the device and PIN work.
