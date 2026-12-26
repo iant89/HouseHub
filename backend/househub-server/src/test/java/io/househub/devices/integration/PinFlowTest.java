@@ -367,4 +367,46 @@ class PinFlowTest {
                 .andExpect(jsonPath("$[0].passwordHash").doesNotExist())
                 .andExpect(jsonPath("$[0].username").doesNotExist());
     }
+
+    @Test
+    void theMembersListNeedsAValidDisplayToken() throws Exception {
+        seedHousehold();
+        Cookie ian = signIn("ian");
+        MvcResult paired = mvc.perform(withCsrf(post("/api/v1/devices")).cookie(ian)
+                        .contentType("application/json").content("{\"name\":\"Hall display\",\"kind\":\"DISPLAY\"}"))
+                .andExpect(status().isCreated()).andReturn();
+        String code = JsonPath.read(paired.getResponse().getContentAsString(), "$.code");
+        MvcResult connected = mvc.perform(withCsrf(post("/api/v1/devices/pair")).contentType("application/json")
+                        .content("{\"code\":\"" + code + "\"}"))
+                .andExpect(status().isCreated()).andReturn();
+        String deviceId = JsonPath.read(connected.getResponse().getContentAsString(), "$.deviceId");
+        String token = JsonPath.read(connected.getResponse().getContentAsString(), "$.token");
+
+        mvc.perform(get("/api/v1/devices/me/members")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/devices/me/members").header("Authorization", "Bearer not-a-real-token"))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/devices/me/members").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+        mvc.perform(withCsrf(delete("/api/v1/devices/" + deviceId)).cookie(ian))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/devices/me/members").header("Authorization", "Bearer " + token))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void disablingOrDeactivatingAParentStopsTaskEditsToo() throws Exception {
+        seedHousehold();
+        Cookie ian = signIn("ian");
+        setPin(ian, PASSWORD, IAN_PIN).andExpect(status().isNoContent());
+        String paired = pairDisplay(ian);
+        String deviceId = JsonPath.read(paired, "$.deviceId");
+        String token = JsonPath.read(paired, "$.token");
+        unlock(deviceId, token, memberIdOf("ian"), IAN_PIN).andExpect(status().isOk());
+        assertThat(pins.mayEditTasks(principal(deviceId))).isTrue();
+
+        jdbc.update("UPDATE user_accounts SET enabled = false WHERE username = 'ian'");
+        assertThat(pins.mayEditTasks(principal(deviceId))).isFalse();
+        Integer rows = jdbc.queryForObject("SELECT count(*) FROM pin_unlocks", Integer.class);
+        assertThat(rows).isEqualTo(0);
+    }
 }
