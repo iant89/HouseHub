@@ -440,6 +440,21 @@ Status values: PLANNED, STARTED, COMPLETED, FAILED, CANCELLED.
 - Outcome: Draft written, then updated after three Opus reviews (HH-0028, HH-0029, HH-0030). API.md sections 3.2, 3.5 and 6 aligned with the owner's PIN rule; DATABASE.md has a pointer only (no schema change).
 - Review Status: Reviewed three times (HH-0028, HH-0029, HH-0030). Opus review required before any authorisation or PIN code.
 
+### Assignment: HH-0031
+- Date: 2026-12-25
+- Thread: HAIKU 5.5: Build First-Admin Setup (Phase 2)
+- Agent Role: Project Lead with implementation
+- Model: Haiku 5.5 (self-reported)
+- Task: One-time setup code and first-admin endpoint (ADR-022)
+- Reason: Routine implementation. Creates the first account, so Opus review is required before merge.
+- Files/Modules: `backend/househub-server/src/main/java/io/househub/auth/setup/`, tests
+- Status: IMPLEMENTED; unit tests pass; Opus review pending
+- Escalated: No
+- Previous Model: None
+- Escalation Reason: None
+- Outcome: Pending
+- Review Status: Pending
+
 ## Escalation History
 
 No escalations recorded.
