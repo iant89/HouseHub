@@ -1,41 +1,48 @@
-import { useEffect, useState } from "react";
-import { fetchHealth, type HealthResponse } from "./api/health";
+import { useCallback, useState } from "react";
+import { SetupScreen } from "./screens/SetupScreen";
+import { SignInScreen } from "./screens/SignInScreen";
+import { ConnectDisplayScreen } from "./screens/ConnectDisplayScreen";
+import { DisplayPairScreen } from "./screens/DisplayPairScreen";
+import { DisplayChooserScreen } from "./screens/DisplayChooserScreen";
+import { loadDisplay, type StoredDisplay } from "./screens/displayStorage";
 
-type ServerState =
-  | { kind: "checking" }
-  | { kind: "up"; health: HealthResponse }
-  | { kind: "down"; message: string };
+type AdminView = "sign-in" | "setup" | "connect";
 
+/**
+ * A display (wall screen) is one that has paired: it shows the family list. Anything else is the admin's browser,
+ * which signs in and connects displays. ?mode=display forces the display side, for a display that is not yet paired.
+ */
 export function App() {
-  const [server, setServer] = useState<ServerState>({ kind: "checking" });
+  const [display, setDisplay] = useState<StoredDisplay | null>(() => loadDisplay());
+  const [mode] = useState<"display" | "admin">(() => {
+    const forced = new URLSearchParams(window.location.search).get("mode");
+    return forced === "display" || loadDisplay() ? "display" : "admin";
+  });
+  const [adminView, setAdminView] = useState<AdminView>("sign-in");
+  const onUnpair = useCallback(() => setDisplay(null), []);
 
-  useEffect(() => {
-    let active = true;
-    fetchHealth()
-      .then((health) => {
-        if (active) setServer({ kind: "up", health });
-      })
-      .catch((error: unknown) => {
-        if (active) {
-          setServer({
-            kind: "down",
-            message: error instanceof Error ? error.message : "Unknown error",
-          });
-        }
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  if (mode === "display") {
+    return (
+      <main className="hh-shell">
+        {display ? (
+          <DisplayChooserScreen display={display} onUnpair={onUnpair} />
+        ) : (
+          <DisplayPairScreen onPaired={() => setDisplay(loadDisplay())} />
+        )}
+      </main>
+    );
+  }
 
   return (
     <main className="hh-shell">
-      <h1 className="hh-title">HouseHub</h1>
-      <p role="status" className="hh-status">
-        {server.kind === "checking" && "Checking the server…"}
-        {server.kind === "up" && `Server is ${server.health.status} (version ${server.health.version})`}
-        {server.kind === "down" && `Server unavailable: ${server.message}`}
-      </p>
+      <nav className="hh-nav" aria-label="Admin">
+        <button type="button" className="hh-link" onClick={() => setAdminView("sign-in")}>Sign in</button>
+        <button type="button" className="hh-link" onClick={() => setAdminView("setup")}>First-time setup</button>
+        <button type="button" className="hh-link" onClick={() => setAdminView("connect")}>Connect a display</button>
+      </nav>
+      {adminView === "sign-in" && <SignInScreen onDone={() => setAdminView("connect")} />}
+      {adminView === "setup" && <SetupScreen onDone={() => setAdminView("sign-in")} />}
+      {adminView === "connect" && <ConnectDisplayScreen />}
     </main>
   );
 }
