@@ -53,8 +53,11 @@ public class DevicesController {
     private final CallerResolver callers;
     private final RateLimiter rateLimiter;
     private final PinService pins;
+    private final io.househub.household.HouseholdService households;
 
-    public DevicesController(DeviceService devices, CallerResolver callers, RateLimiter rateLimiter, PinService pins) {
+    public DevicesController(DeviceService devices, CallerResolver callers, RateLimiter rateLimiter, PinService pins,
+                             io.househub.household.HouseholdService households) {
+        this.households = households;
         this.pins = pins;
         this.devices = devices;
         this.callers = callers;
@@ -120,6 +123,14 @@ public class DevicesController {
         if (!device.deviceId().equals(id)) throw new DeviceNotFoundException();
         pins.endUnlock(device);
         return ResponseEntity.noContent().build();
+    }
+
+    /** The household's members for a display chooser. Device token only; no account data. */
+    @GetMapping("/me/members")
+    public ResponseEntity<?> members(HttpServletRequest request) {
+        DeviceService.DevicePrincipal device = bearer(request).orElse(null);
+        if (device == null) return unauthorised();
+        return ResponseEntity.ok(households.membersOf(device.householdId()));
     }
 
     /** A display unlocks for 10 minutes with one parent's PIN. The body names the parent (memberId). {id} must be the calling device. */

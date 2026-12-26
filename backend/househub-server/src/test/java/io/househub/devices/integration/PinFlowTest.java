@@ -353,4 +353,18 @@ class PinFlowTest {
         Integer rows = jdbc.queryForObject("SELECT count(*) FROM pin_unlocks", Integer.class);
         assertThat(rows).isEqualTo(0);
     }
+
+    @Test
+    void aDisplayListsTheHouseholdForTheChooserWithoutAccountData() throws Exception {
+        seedHousehold();
+        Cookie ian = signIn("ian");
+        String paired = pairDisplay(ian);
+        String token = JsonPath.read(paired, "$.token");
+        mvc.perform(get("/api/v1/devices/me/members").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].displayName").exists())
+                .andExpect(jsonPath("$[0].passwordHash").doesNotExist())
+                .andExpect(jsonPath("$[0].username").doesNotExist());
+    }
 }
