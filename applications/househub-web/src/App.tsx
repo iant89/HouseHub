@@ -1,10 +1,11 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { SetupScreen } from "./screens/SetupScreen";
 import { SignInScreen } from "./screens/SignInScreen";
 import { ConnectDisplayScreen } from "./screens/ConnectDisplayScreen";
 import { DisplayPairScreen } from "./screens/DisplayPairScreen";
 import { DisplayChooserScreen } from "./screens/DisplayChooserScreen";
 import { loadDisplay, type StoredDisplay } from "./screens/displayStorage";
+import { loadTheme, saveTheme, type Theme } from "./theme";
 
 type AdminView = "sign-in" | "setup" | "connect";
 
@@ -20,10 +21,22 @@ export function App() {
   });
   const [adminView, setAdminView] = useState<AdminView>("sign-in");
   const onUnpair = useCallback(() => setDisplay(null), []);
+  const [theme, setTheme] = useState<Theme>(() => loadTheme());
+  useEffect(() => saveTheme(theme), [theme]);
+  const toggle = (
+    <button
+      type="button"
+      className="hh-theme-toggle"
+      onClick={() => setTheme((t) => (t === "light" ? "night" : "light"))}
+    >
+      {theme === "light" ? "Night mode" : "Light mode"}
+    </button>
+  );
 
   if (mode === "display") {
     return (
       <main className="hh-shell">
+        {toggle}
         {display ? (
           <DisplayChooserScreen display={display} onUnpair={onUnpair} />
         ) : (
@@ -35,6 +48,7 @@ export function App() {
 
   return (
     <main className="hh-shell">
+      {toggle}
       <nav className="hh-nav" aria-label="Admin">
         <button type="button" className="hh-link" onClick={() => setAdminView("sign-in")}>Sign in</button>
         <button type="button" className="hh-link" onClick={() => setAdminView("setup")}>First-time setup</button>

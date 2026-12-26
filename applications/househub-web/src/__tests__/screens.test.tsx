@@ -145,3 +145,19 @@ const MEMBERS_FOR_GROUPS = [
   { id: "a", displayName: "Ian", kind: "ADULT", colour: "#2f6fd6" },
   { id: "b", displayName: "Sam", kind: "CHILD", colour: "#ff8800" },
 ];
+
+describe("themes", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    document.documentElement.removeAttribute("data-theme");
+  });
+
+  it("applies the saved theme to the page", async () => {
+    const { loadTheme, saveTheme } = await import("../theme");
+    vi.stubGlobal("localStorage", memoryStorage());
+    expect(loadTheme()).toBe("light");
+    saveTheme("night");
+    expect(document.documentElement.dataset.theme).toBe("night");
+    expect(loadTheme()).toBe("night");
+  });
+});

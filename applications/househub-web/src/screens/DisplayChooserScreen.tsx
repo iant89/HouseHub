@@ -102,6 +102,7 @@ export function DisplayChooserScreen({ display, onUnpair }: { display: StoredDis
       <h1 id="family-title" className="hh-title">Who is here?</h1>
       {error && <p role="alert" className="hh-error">{error}</p>}
       {members === null && !error && <p role="status">Loading the family…</p>}
+      <div className="hh-family">
       {(["ADULT", "CHILD"] as const).map((kind) => {
         const group = (members ?? []).filter((m) => m.kind === kind);
         if (group.length === 0) return null;
@@ -129,6 +130,7 @@ export function DisplayChooserScreen({ display, onUnpair }: { display: StoredDis
           </section>
         );
       })}
+      </div>
     </section>
   );
 }
