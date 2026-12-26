@@ -31,9 +31,10 @@ body {
 .hh-code { margin-top: 1rem; }
 .hh-code-value { font-size: 2rem; letter-spacing: 0.2em; font-weight: 700; }
 .hh-display { text-align: center; max-width: 64rem; margin: 0 auto; padding: 2rem 1.5rem; }
-.hh-group { margin: 1.5rem 0 2rem; }
+.hh-group { margin: 1.5rem 0 2rem; text-align: center; }
 .hh-group-title { font-size: 1.4rem; margin: 0 0 1rem; color: #3b4453; }
-.hh-tiles { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 1.25rem; justify-items: stretch; }
+.hh-tiles { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 1.25rem; }
+.hh-tiles > li { width: 13rem; }
 .hh-tile { width: 100%; display: grid; justify-items: center; gap: 0.6rem; padding: 1.2rem 0.5rem; background: #fff; border: 3px solid; border-radius: 1rem; font: inherit; font-size: 1.15rem; font-weight: 600; cursor: pointer; min-height: 13rem; }
 .hh-avatar { width: 6rem; height: 6rem; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 2rem; font-weight: 700; }
 .hh-pin { max-width: 22rem; margin: 2rem auto; text-align: center; }
