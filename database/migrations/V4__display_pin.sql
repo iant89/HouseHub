@@ -21,3 +21,4 @@ CREATE TABLE pin_unlocks (
 );
 
 CREATE INDEX pin_unlocks_device_idx ON pin_unlocks (device_id, expires_at);
+CREATE INDEX pin_unlocks_account_idx ON pin_unlocks (account_id);

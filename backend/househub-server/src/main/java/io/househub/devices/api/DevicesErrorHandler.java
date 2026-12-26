@@ -52,7 +52,7 @@ public class DevicesErrorHandler {
 
     @ExceptionHandler(PinService.PinNotSetException.class)
     public ResponseEntity<ProblemDetail> noPin() {
-        return problem(HttpStatus.CONFLICT, "PIN_NOT_SET", "No display PIN is set for this household");
+        return problem(HttpStatus.CONFLICT, "PIN_NOT_SET", "No display PIN is set for this parent");
     }
 
     @ExceptionHandler(PinService.PinLockedException.class)

@@ -317,4 +317,24 @@ class PinFlowTest {
                 UUID.fromString(deviceId));
         assertThat(rows).isEqualTo(1);
     }
+
+    @Test
+    void removingYourPinEndsYourUnlockAndAnInactiveParentCannotUnlock() throws Exception {
+        UUID household = seedHousehold();
+        Cookie ian = signIn("ian");
+        setPin(ian, PASSWORD, IAN_PIN).andExpect(status().isNoContent());
+        String paired = pairDisplay(ian);
+        String deviceId = JsonPath.read(paired, "$.deviceId");
+        String token = JsonPath.read(paired, "$.token");
+        unlock(deviceId, token, memberIdOf("ian"), IAN_PIN).andExpect(status().isOk());
+        mvc.perform(withCsrf(delete("/api/v1/me/display-pin")).cookie(ian)
+                        .contentType("application/json").content("{\"currentPassword\":\"" + PASSWORD + "\"}"))
+                .andExpect(status().isNoContent());
+        assertThat(pins.mayEditEventsAndMembers(principal(deviceId))).isFalse();
+
+        setPin(ian, PASSWORD, IAN_PIN).andExpect(status().isNoContent());
+        jdbc.update("UPDATE family_members SET active = false WHERE display_name = 'ian'");
+        unlock(deviceId, token, memberIdOf("ian"), IAN_PIN).andExpect(status().isConflict());
+        assertThat(household).isNotNull();
+    }
 }
