@@ -200,7 +200,7 @@ These need the owner's decision before the related design is written. Nothing he
 - **Migrations:** Flyway, with the default `V<number>__<description>.sql` naming. The baseline `V1__baseline.sql` creates no tables.
 - **Module-boundary check:** ArchUnit (JUnit 5), run with the backend tests. It checks for cycles between modules and that `core` depends on no feature module.
 - **Tests:** JUnit 5 and AssertJ with Spring Boot test support. Testcontainers PostgreSQL is declared for integration tests and runs where Docker is available.
-- **Frontend (Phase 2 second PR):** npm workspaces, React, TypeScript (strict), Vite, Vitest. Recorded in the frontend PR.
+- **Frontend (Phase 2 second PR):** one app package, `applications/househub-web`, with npm (not workspaces yet; workspaces wait for `packages/househub-ui` in Phase 3). React 19, TypeScript (strict), Vite 7, Vitest 3 with jsdom and Testing Library. Node types are used for the Vite config only. The package's `engines` field is Node 26.15.1 or later; the build machine runs Node 22, so the Node 26 check is still to do.
 - **Local verification:** the backend was run as a jar against PostgreSQL 16.16 (the only PostgreSQL on the build machine). Flyway ran and `GET /api/v1/health` returned `UP`. PostgreSQL 19.0 is the target and must be tested before release.
 
 ### ADR-021: Sign-in foundation (2026-12-25)
