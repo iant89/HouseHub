@@ -34,7 +34,7 @@ Everything in this section is a **Proposal** unless section 2 says otherwise.
 - **Albums.** An album has a name and an ordered list of photos (`album_photos.position`). It may have a caption per photo (MASTER_PROMPT section 6, Captions).
 - **Upload.** A member or admin uploads one or more images from a phone, tablet or computer. Uploads are multipart requests to `POST /files` with the purpose `photo` (API.md 3.5). The server detects the real type from the content, not the file name.
 - **Accepted types.** JPEG, PNG and HEIC. The owner uses iPhones. Browsers may or may not convert HEIC to JPEG before upload, depending on the iOS version and picker setting, so the server accepts HEIC and converts it to JPEG itself (P-8, recommendation adopted as the default). The decoder is chosen at implementation.
-- **Stored copy.** HouseHub does not keep the original photo file. Only a re-encoded copy is stored, as set in P-17. The server applies the EXIF orientation once on upload, so rotated phone photos display upright, and removes all metadata including GPS. Colour profiles are converted to sRGB on load so colours do not shift on the display.
+- **Stored copy.** HouseHub does not keep the original photo file. Only a re-encoded copy is stored, as set in P-17. The server applies the EXIF orientation once on upload, so rotated phone photos display upright. It converts the colour profile to sRGB, then removes all metadata including GPS. The order matters: once the profile is stripped, it cannot be converted. Colour profiles are converted to sRGB on load so colours do not shift on the display.
 - **Remove.** Removing a photo from an album does not delete the file. Deleting a photo is a soft delete (API.md 3.5) and removes it from every album (**Proposal**; P-10 asks about retention).
 - **Reorder.** Members can reorder photos in an album. The order is used only when the screensaver is set to play in order (section 5).
 
@@ -159,6 +159,9 @@ Only P-1 is decided. Every other item is a recommendation, a default, or a coord
 
 ## 9. What this PR changes
 
-- `API.md`: section 3.5 (`POST` and `DELETE /files`), the PIN gating text, section 6 (display unlock rights, and rows for photo uploads, albums and screensaver settings). Section 3.2 `PATCH /devices/{id}` still says "adult" and is left to the device and PIN work. `DATABASE.md` is unchanged. Version 1 needs no new table. The per-parent PIN (P-16) does need a schema change, which is not made here.
+- `API.md`: section 3.2 (`PATCH /devices/{id}` carries the P-15 exception note; its auth cell still says "adult" and is left to the device and PIN work), section 3.5 (`POST` and `DELETE /files`), the PIN gating text, and section 6 (display unlock rights, and rows for photo uploads, albums and screensaver settings).
+- `UI_ARCHITECTURE.md` and `DATABASE.md`: one pointer line each to the owner's wider PIN rule. No schema change.
+- `DECISIONS.md`, `docs/README.md`, `CHANGELOG.md`, `PROJECT_STATUS.md`, `MODEL_USAGE.md`: the owner's rule, the open questions and the review records.
+- The per-parent PIN (P-16) does need a schema change, which is not made here. Version 1 needs no new table.
 - No code is written. Implementation follows the Phase 5 and Phase 6 threads.
 - Model assignment and review: drafted as routine documentation (Haiku 5.5). It sets out authorisation rules, so an Opus review applies under CODE_REVIEW_POLICY.md. The first Opus review returned CHANGES REQUIRED; see MODEL_USAGE.md (HH-0028).

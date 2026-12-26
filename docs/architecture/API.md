@@ -122,7 +122,7 @@ Sync runs in the background on a schedule and on change (outbox, DATABASE.md 4.4
 
 | Method | Path | Auth | Purpose |
 |--------|------|------|---------|
-| POST | `/files` | adult session, or a display with an unexpired parent unlock (for photos), or any device with a purpose that needs no unlock | Upload. Multipart. Max size per purpose (for example avatar 5 MB, photo 25 MB). A photo upload from a display needs an unexpired parent unlock, or an adult session on that display within its window (`features/PHOTOS_AND_SCREENSAVER.md`, P-16). Photos are re-encoded on the server and metadata, including GPS, is removed (P-17). Per-parent unlocks need a schema change (P-16). |
+| POST | `/files` | adult session, or a display with an unexpired parent unlock (for photos) | Upload. Multipart. Max size per purpose (for example avatar 5 MB, photo 25 MB). A photo upload from a display needs an unexpired parent unlock, or an adult session on that display within its window (`features/PHOTOS_AND_SCREENSAVER.md`, P-16). Photos are re-encoded on the server and metadata, including GPS, is removed (P-17). Per-parent unlocks need a schema change (P-16). |
 | GET | `/files/{id}` | any | Download. Served with the stored MIME type, `X-Content-Type-Options: nosniff`, and `Content-Disposition: attachment` for non-image types. |
 | DELETE | `/files/{id}` | owner or adult session; a display needs an unexpired parent unlock for photos | Soft delete. |
 
